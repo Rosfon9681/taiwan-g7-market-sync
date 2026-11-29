@@ -25,7 +25,7 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-# 定義各市場代碼與所屬時區群組
+# 定義各市場代碼與所屬時區群組、總經與估值參數
 MARKET_CONFIG = {
     "Taiwan_TAIEX": {
         "sym": "^TWII",
@@ -201,19 +201,107 @@ daily_close_df = daily_close_df.sort_index().ffill()
 with open(state_json_path, "w", encoding="utf-8") as f:
   json.dump(sync_timestamps, f, ensure_ascii=False, indent=2)
 
-# 2.5 抓取台灣與 G7 總體經濟成長率 (GDP)、大麥克指數 (Big Mac) 與 FRED 總經指標
+
+# 2.5 抓取台灣與 G7 近期經濟成長率 (GDP)、大麥克指數 (Big Mac) 與動態巴菲特指數
 def fetch_macro_and_valuation_data(daily_close_df):
   print("正在同步台灣與 G7 近期經濟成長率、大麥克指數與巴菲特指數...")
-  # 基準預設與最新季報權威數據（當外部 API 暫時逾時作為穩定後備）
   gdp_latest = {
-      "Taiwan_TAIEX": {"latest_rate": 14.39, "period": "2026 Q3 (主計總處)", "forecast_2026": 13.28, "history": {"2022": 2.68, "2023": 1.12, "2024": 4.59, "2025": 4.85, "2026(F)": 13.28}},
-      "US_SP500": {"latest_rate": 2.80, "period": "2026 Q3 年化季增率", "forecast_2026": 2.60, "history": {"2022": 2.51, "2023": 2.89, "2024": 2.80, "2025": 2.45, "2026(F)": 2.60}},
-      "Japan_Nikkei225": {"latest_rate": 1.10, "period": "2026 Q3 年化季增率", "forecast_2026": 1.05, "history": {"2022": 0.94, "2023": 1.68, "2024": 0.15, "2025": 1.15, "2026(F)": 1.05}},
-      "UK_FTSE100": {"latest_rate": 1.30, "period": "2026 Q3 年增率", "forecast_2026": 1.40, "history": {"2022": 4.84, "2023": 0.34, "2024": 0.95, "2025": 1.35, "2026(F)": 1.40}},
-      "Germany_DAX": {"latest_rate": 0.60, "period": "2026 Q3 年增率", "forecast_2026": 0.85, "history": {"2022": 1.37, "2023": -0.31, "2024": -0.20, "2025": 0.55, "2026(F)": 0.85}},
-      "France_CAC40": {"latest_rate": 1.20, "period": "2026 Q3 年增率", "forecast_2026": 1.15, "history": {"2022": 2.57, "2023": 0.94, "2024": 1.12, "2025": 1.05, "2026(F)": 1.15}},
-      "Canada_TSX": {"latest_rate": 1.85, "period": "2026 Q3 年化季增率", "forecast_2026": 1.90, "history": {"2022": 4.19, "2023": 1.53, "2024": 1.50, "2025": 1.80, "2026(F)": 1.90}},
-      "Italy_FTSEMIB": {"latest_rate": 0.80, "period": "2026 Q3 年增率", "forecast_2026": 0.85, "history": {"2022": 4.71, "2023": 0.72, "2024": 0.70, "2025": 0.78, "2026(F)": 0.85}},
+      "Taiwan_TAIEX": {
+          "latest_rate": 14.39,
+          "period": "2026 Q3 (主計總處)",
+          "forecast_2026": 13.28,
+          "history": {
+              "2022": 2.68,
+              "2023": 1.12,
+              "2024": 4.59,
+              "2025": 4.85,
+              "2026(F)": 13.28,
+          },
+      },
+      "US_SP500": {
+          "latest_rate": 2.80,
+          "period": "2026 Q3 年化季增率",
+          "forecast_2026": 2.60,
+          "history": {
+              "2022": 2.51,
+              "2023": 2.89,
+              "2024": 2.80,
+              "2025": 2.45,
+              "2026(F)": 2.60,
+          },
+      },
+      "Japan_Nikkei225": {
+          "latest_rate": 1.10,
+          "period": "2026 Q3 年化季增率",
+          "forecast_2026": 1.05,
+          "history": {
+              "2022": 0.94,
+              "2023": 1.68,
+              "2024": 0.15,
+              "2025": 1.15,
+              "2026(F)": 1.05,
+          },
+      },
+      "UK_FTSE100": {
+          "latest_rate": 1.30,
+          "period": "2026 Q3 年增率",
+          "forecast_2026": 1.40,
+          "history": {
+              "2022": 4.84,
+              "2023": 0.34,
+              "2024": 0.95,
+              "2025": 1.35,
+              "2026(F)": 1.40,
+          },
+      },
+      "Germany_DAX": {
+          "latest_rate": 0.60,
+          "period": "2026 Q3 年增率",
+          "forecast_2026": 0.85,
+          "history": {
+              "2022": 1.37,
+              "2023": -0.31,
+              "2024": -0.20,
+              "2025": 0.55,
+              "2026(F)": 0.85,
+          },
+      },
+      "France_CAC40": {
+          "latest_rate": 1.20,
+          "period": "2026 Q3 年增率",
+          "forecast_2026": 1.15,
+          "history": {
+              "2022": 2.57,
+              "2023": 0.94,
+              "2024": 1.12,
+              "2025": 1.05,
+              "2026(F)": 1.15,
+          },
+      },
+      "Canada_TSX": {
+          "latest_rate": 1.85,
+          "period": "2026 Q3 年化季增率",
+          "forecast_2026": 1.90,
+          "history": {
+              "2022": 4.19,
+              "2023": 1.53,
+              "2024": 1.50,
+              "2025": 1.80,
+              "2026(F)": 1.90,
+          },
+      },
+      "Italy_FTSEMIB": {
+          "latest_rate": 0.80,
+          "period": "2026 Q3 年增率",
+          "forecast_2026": 0.85,
+          "history": {
+              "2022": 4.71,
+              "2023": 0.72,
+              "2024": 0.70,
+              "2025": 0.78,
+              "2026(F)": 0.85,
+          },
+      },
   }
 
   # 嘗試連線 World Bank API 更新 G7 歷年實質 GDP 成長率
@@ -282,9 +370,13 @@ def fetch_macro_and_valuation_data(daily_close_df):
   # 抓取 FRED 最新聯準會基準利率與廣義美元指數
   fred_extra = {"fedfunds": 4.25, "dtwexbgs": 126.5}
   try:
-    ff = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=FEDFUNDS").dropna()
+    ff = pd.read_csv(
+        "https://fred.stlouisfed.org/graph/fredgraph.csv?id=FEDFUNDS"
+    ).dropna()
     fred_extra["fedfunds"] = round(float(ff.iloc[-1, 1]), 2)
-    usd = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS")
+    usd = pd.read_csv(
+        "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTWEXBGS"
+    )
     usd = usd[usd.iloc[:, 1] != "."].dropna()
     fred_extra["dtwexbgs"] = round(float(usd.iloc[-1, 1]), 2)
   except Exception:
@@ -296,6 +388,7 @@ def fetch_macro_and_valuation_data(daily_close_df):
       "buffett": buffett_map,
       "fred_extra": fred_extra,
   }
+
 
 macro_payload = fetch_macro_and_valuation_data(daily_close_df)
 
@@ -520,7 +613,7 @@ html_content = f"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>台股與 G7 跨國量化預測與總經估值自動更新儀表板</title>
+<title>台股與 G7 跨國股市量化預測與總經估值自動更新儀表板</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
   :root {{
