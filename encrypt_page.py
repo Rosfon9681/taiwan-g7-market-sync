@@ -4,7 +4,8 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 # === 請設定你的專屬解密密碼（不會出現在網頁原始碼中）===
-DECRYPT_PASSWORD = "請設定你的專屬解密密碼"
+# 優先讀取 GitHub Actions 環境變數，本機執行時使用預設密碼
+DECRYPT_PASSWORD = os.environ["DECRYPT_PWD"]
 SOURCE_HTML = "台股與G7量化預測與歷史回測互動網頁.html"
 
 with open(SOURCE_HTML, "rb") as f:
