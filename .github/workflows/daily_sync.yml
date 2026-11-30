@@ -129,5 +129,9 @@ jobs:
           if ! git diff --quiet || ! git diff --staged --quiet; then
             git commit -m "Auto-update public-view.html 10m after encrypted sync ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M CST'))"
           fi
-          git pull --no-rebase --no-edit origin main
+          if ! git pull --no-rebase --no-edit origin main; then
+            git checkout --ours -- .
+            git add -A
+            git commit --no-edit || true
+          fi
           git push
