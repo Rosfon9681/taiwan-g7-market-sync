@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股與 G7 市場公開觀察儀表板</title>
+  <title>台股與 G7 市場公開觀察儀表板（四模式）</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -23,9 +23,9 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;
-      padding: 20px 14px 40px;
+      padding: 18px 14px 40px;
     }
-    .wrap { max-width: 900px; margin: 0 auto; }
+    .wrap { max-width: 960px; margin: 0 auto; }
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -33,57 +33,81 @@
       align-items: center;
       gap: 10px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 14px;
-      margin-bottom: 18px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
     }
-    .topbar h1 { margin: 0; font-size: 1.4rem; }
+    .topbar h1 { margin: 0; font-size: 1.35rem; }
     .badge {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       padding: 4px 10px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.14);
       color: var(--accent);
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
-    .meta { color: var(--muted); font-size: 0.88rem; margin-bottom: 16px; }
+    .meta { color: var(--muted); font-size: 0.86rem; margin-bottom: 14px; }
 
-    .tabs {
-      display: flex;
+    /* 四個模式切換列 */
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
-    .tab-btn {
+    .mode-btn {
       background: var(--card);
       color: var(--muted);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.92rem;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      text-align: left;
       cursor: pointer;
     }
-    .tab-btn.active {
+    .mode-btn.active {
       background: var(--accent);
       color: #08111e;
       font-weight: 700;
       border-color: var(--accent);
     }
 
+    /* 模式內子標的／視角切換 */
+    .sub-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .sub-btn {
+      background: var(--card-2);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .sub-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 15px;
+      padding: 14px;
     }
-    .card-label { color: var(--muted); font-size: 0.85rem; }
-    .card-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
-    .card-sub { font-size: 0.85rem; margin-top: 4px; color: var(--muted); }
+    .card-label { color: var(--muted); font-size: 0.84rem; }
+    .card-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .card-sub { font-size: 0.84rem; margin-top: 4px; color: var(--muted); }
     .up { color: var(--up); }
     .down { color: var(--down); }
 
@@ -94,26 +118,20 @@
       padding: 16px;
       margin-bottom: 16px;
     }
-    .panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
-    .panel p { margin: 0; color: #cbd5e1; font-size: 0.92rem; }
+    .panel h2 { margin: 0 0 6px; font-size: 1.05rem; }
+    .panel p { margin: 0; color: #cbd5e1; font-size: 0.9rem; }
 
     canvas {
       width: 100%;
-      height: 220px;
+      height: 210px;
       background: var(--card-2);
       border-radius: 10px;
       display: block;
       margin-top: 10px;
     }
 
-    .actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
     .btn {
-      flex: 1;
-      min-width: 180px;
+      width: 100%;
       padding: 11px 14px;
       border-radius: 10px;
       border: 1px solid rgba(56, 189, 248, 0.4);
@@ -128,85 +146,172 @@
 <body>
   <div class="wrap">
     <div class="topbar">
-      <h1>市場公開觀察儀表板</h1>
-      <span class="badge">公開免驗證</span>
+      <h1>台股與 G7 市場公開觀察儀表板</h1>
+      <span class="badge">公開免驗證 · 四模式</span>
     </div>
-    <div class="meta" id="metaInfo">手動審核發布版 · 無須驗證碼 · 連結不含任何個人資訊</div>
+    <div class="meta" id="metaLine">手動審核發布版 · 無須驗證碼 · 連結不含任何個人資訊</div>
 
-    <div class="tabs" id="tabs">
-      <button class="tab-btn active" data-tab="tw">台灣市場</button>
-      <button class="tab-btn" data-tab="g7">G7 市場</button>
-      <button class="tab-btn" data-tab="macro">總經與估值</button>
+    <!-- 四個主模式 -->
+    <div class="mode-bar" id="modeBar">
+      <button class="mode-btn active" data-mode="m1">模式 1：單一市場觀察</button>
+      <button class="mode-btn" data-mode="m2">模式 2：全市場總覽</button>
+      <button class="mode-btn" data-mode="m3">模式 3：每日同步與波動</button>
+      <button class="mode-btn" data-mode="m4">模式 4：總經與估值指標</button>
     </div>
 
-    <div class="grid" id="cards"></div>
+    <!-- 各模式子視角切換 -->
+    <div class="sub-bar" id="subBar"></div>
 
+    <!-- 指標卡片區 -->
+    <div class="grid" id="cardGrid"></div>
+
+    <!-- 說明與走勢圖區 -->
     <div class="panel">
-      <h2 id="noteTitle">觀察摘要</h2>
-      <p id="noteBody"></p>
-      <canvas id="trendChart" width="820" height="220"></canvas>
+      <h2 id="panelTitle">分析摘要</h2>
+      <p id="panelDesc"></p>
+      <canvas id="chartCanvas" width="880" height="210"></canvas>
     </div>
 
-    <div class="actions">
-      <button class="btn" id="copyCleanBtn">複製純淨公開連結</button>
-    </div>
+    <button class="btn" id="copyCleanUrl">複製純淨公開連結（不含任何參數）</button>
   </div>
 
   <script>
-    // 預設公開資料（當尚未建立 public_data.json 或離線時使用）
-    let dashboardData = {
-      published_at: "已核准發布版本",
-      tabs: {
-        tw: {
-          noteTitle: "台灣市場觀察重點",
-          noteBody: "此區為手動審核後公開的台股觀察摘要，每日自動後處理會先進入加密頁供檢視。",
-          cards: [
-            { label: "加權指數", value: "22,850", sub: "日變動 +0.65%", trend: "up" },
-            { label: "市場狀態", value: "中性偏多", sub: "依最新審核摘要", trend: "" },
-            { label: "公開狀態", value: "已發布", sub: "前端直接公開", trend: "" }
-          ],
-          series: [22100, 22280, 22410, 22350, 22620, 22690, 22850]
+    const defaultData = {
+      published_at: "已核准公開版本",
+      modes: {
+        m1: {
+          name: "模式 1：單一市場觀察",
+          subs: {
+            taiex: {
+              label: "台灣加權（TAIEX）",
+              title: "單一市場：台灣加權指數觀察",
+              desc: "聚焦單一市場價量與趨勢節奏，由加密頁審核後手動推送公開。",
+              cards: [
+                { label: "最新收盤（示範）", value: "22,850", sub: "日變動 +0.65%", trend: "up" },
+                { label: "區間位置", value: "中高檔", sub: "維持多空觀察", trend: "" },
+                { label: "發布模式", value: "手動核准", sub: "非自動即時覆蓋", trend: "" }
+              ],
+              series: [22120, 22290, 22410, 22360, 22610, 22700, 22850]
+            },
+            sp500: {
+              label: "美股標普（S&P 500）",
+              title: "單一市場：S&P 500 觀察",
+              desc: "聚焦美股大盤指標表現與近期走勢變化。",
+              cards: [
+                { label: "最新收盤（示範）", value: "5,920", sub: "日變動 +0.42%", trend: "up" },
+                { label: "動能狀態", value: "溫和偏多", sub: "觀察量能延續", trend: "" },
+                { label: "公開狀態", value: "已發布", sub: "免驗證檢視", trend: "" }
+              ],
+              series: [5780, 5810, 5795, 5840, 5875, 5895, 5920]
+            }
+          }
         },
-        g7: {
-          noteTitle: "G7 市場觀察重點",
-          noteBody: "此區呈現主要 G7 市場公開觀察指標與近期走勢節奏。",
-          cards: [
-            { label: "S&P 500", value: "5,920", sub: "日變動 +0.42%", trend: "up" },
-            { label: "NASDAQ", value: "18,940", sub: "日變動 -0.18%", trend: "down" },
-            { label: "跨市場節奏", value: "震盪盤整", sub: "公開審核版", trend: "" }
-          ],
-          series: [5780, 5810, 5795, 5840, 5875, 5895, 5920]
+        m2: {
+          name: "模式 2：全市場總覽",
+          subs: {
+            all_g7_tw: {
+              label: "台股 + G7 跨市場",
+              title: "全市場總覽：台股與 G7 同步視角",
+              desc: "橫跨台股與 G7 主要市場的整體表現與強弱對照。",
+              cards: [
+                { label: "台股表現", value: "+0.65%", sub: "加權指數", trend: "up" },
+                { label: "美股表現", value: "+0.42%", sub: "S&P 500", trend: "up" },
+                { label: "跨市場氛圍", value: "審慎樂觀", sub: "公開摘要版", trend: "" }
+              ],
+              series: [100, 100.8, 101.2, 100.9, 101.8, 102.3, 103.0]
+            },
+            breadth: {
+              label: "市場廣度與輪動",
+              title: "全市場總覽：輪動與風險偏好",
+              desc: "觀察資金在各市場與類股間的輪動節奏。",
+              cards: [
+                { label: "資金偏好", value: "大型權值", sub: "流動性集中", trend: "" },
+                { label: "回檔壓力", value: "可控", sub: "持續追蹤", trend: "" },
+                { label: "更新機制", value: "人工推送", sub: "加密頁先行", trend: "" }
+              ],
+              series: [52, 54, 53, 56, 55, 58, 59]
+            }
+          }
         },
-        macro: {
-          noteTitle: "總體經濟與估值觀察",
-          noteBody: "此區呈現油價波動與估值水位公開摘要，不附帶任何個人帳號或敏感設定。",
-          cards: [
-            { label: "油價波動狀態", value: "平穩", sub: "尚未觸發高波動警戒", trend: "" },
-            { label: "估值水位", value: "偏高區間", sub: "留意波動與風險控管", trend: "down" },
-            { label: "發布機制", value: "人工確認後推送", sub: "非自動即時覆蓋", trend: "" }
-          ],
-          series: [74, 73, 75, 72, 71, 72, 71]
+        m3: {
+          name: "模式 3：每日同步與波動",
+          subs: {
+            daily_sync: {
+              label: "每日收盤同步",
+              title: "每日同步：後處理與發布節奏",
+              desc: "每日排程先更新加密頁供檢視，確認後再手動更新公開資料。",
+              cards: [
+                { label: "後處理流程", value: "加密頁先行", sub: "每日排程執行", trend: "" },
+                { label: "公開頁同步", value: "手動決定", sub: "核准後才更新", trend: "" },
+                { label: "隱私安全", value: "無個人參數", sub: "純淨網址分享", trend: "" }
+              ],
+              series: [12, 14, 13, 15, 14, 16, 15]
+            },
+            oil_vol: {
+              label: "油價波動觀察",
+              title: "波動監測：油價波動與市場風險",
+              desc: "追蹤油價波動度變化，作為市場震盪與風險環境參考。",
+              cards: [
+                { label: "油價波動度", value: "低至中性", sub: "未見劇烈飆升", trend: "" },
+                { label: "風險訊號", value: "正常區間", sub: "持續監測", trend: "" },
+                { label: "資料性質", value: "公開摘要", sub: "僅供參考", trend: "" }
+              ],
+              series: [24, 23, 25, 22, 21, 22, 21]
+            }
+          }
+        },
+        m4: {
+          name: "模式 4：總經與估值指標",
+          subs: {
+            buffett_gdp: {
+              label: "GDP 與巴菲特指標",
+              title: "總經與估值：GDP 成長與巴菲特指標",
+              desc: "檢視宏觀經濟成長與整體市值相對 GDP 的估值水位。",
+              cards: [
+                { label: "GDP 成長觀察", value: "溫和擴張", sub: "公開總經摘要", trend: "up" },
+                { label: "巴菲特指標", value: "偏高區間", sub: "留意估值彈性", trend: "down" },
+                { label: "操作節奏", value: "紀律檢視", sub: "人工審核發布", trend: "" }
+              ],
+              series: [155, 158, 160, 159, 162, 164, 165]
+            },
+            bigmac: {
+              label: "大麥克指數與購買力",
+              title: "總經與估值：大麥克指數與匯率購買力",
+              desc: "以大麥克指數作為跨國購買力與相對定價的輔助參考。",
+              cards: [
+                { label: "購買力參考", value: "持續追蹤", sub: "跨市場對照", trend: "" },
+                { label: "定價偏差", value: "適度觀察", sub: "非單一決策依據", trend: "" },
+                { label: "公開版本", value: "已核准", sub: "無須驗證碼", trend: "" }
+              ],
+              series: [5.4, 5.5, 5.5, 5.6, 5.6, 5.7, 5.7]
+            }
+          }
         }
       }
     };
 
-    let currentTab = "tw";
+    let stateData = defaultData;
+    let currentMode = "m1";
+    let currentSub = null;
 
-    function drawChart(values) {
-      const canvas = document.getElementById("trendChart");
+    function getSubKeys(modeKey) {
+      const subs = stateData.modes?.[modeKey]?.subs || {};
+      return Object.keys(subs);
+    }
+
+    function drawLineChart(vals) {
+      const canvas = document.getElementById("chartCanvas");
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
+      if (!Array.isArray(vals) || vals.length < 2) return;
 
-      if (!Array.isArray(values) || values.length < 2) return;
+      const pad = 26;
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const range = (maxV - minV) || 1;
 
-      const pad = 28;
-      const minV = Math.min(...values);
-      const maxV = Math.max(...values);
-      const span = (maxV - minV) || 1;
-
-      // 網格線
       ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
       ctx.lineWidth = 1;
       for (let i = 0; i <= 4; i++) {
@@ -217,37 +322,58 @@
         ctx.stroke();
       }
 
-      // 折線
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      values.forEach((v, idx) => {
-        const x = pad + ((w - pad * 2) * idx) / (values.length - 1);
-        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+      vals.forEach((v, idx) => {
+        const x = pad + ((w - pad * 2) * idx) / (vals.length - 1);
+        const y = h - pad - ((v - minV) / range) * (h - pad * 2);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // 資料點
       ctx.fillStyle = "#4ade80";
-      values.forEach((v, idx) => {
-        const x = pad + ((w - pad * 2) * idx) / (values.length - 1);
-        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+      vals.forEach((v, idx) => {
+        const x = pad + ((w - pad * 2) * idx) / (vals.length - 1);
+        const y = h - pad - ((v - minV) / range) * (h - pad * 2);
         ctx.beginPath();
         ctx.arc(x, y, 4, 0, Math.PI * 2);
         ctx.fill();
       });
     }
 
-    function render() {
-      const tabObj = dashboardData.tabs[currentTab];
-      if (!tabObj) return;
+    function renderAll() {
+      const modeObj = stateData.modes?.[currentMode];
+      if (!modeObj) return;
 
-      document.getElementById("metaInfo").textContent =
-        `公開審核版本：${dashboardData.published_at || "已發布"} · 無須驗證碼 · 連結不含任何個人資訊`;
+      const subKeys = Object.keys(modeObj.subs || {});
+      if (!currentSub || !modeObj.subs[currentSub]) {
+        currentSub = subKeys[0] || null;
+      }
 
-      document.getElementById("cards").innerHTML = (tabObj.cards || []).map(c => `
+      document.getElementById("metaLine").textContent =
+        `公開審核版本：${stateData.published_at || "已發布"} · 四模式完整保留 · 無須驗證碼 · 連結不含任何個人資訊`;
+
+      // 渲染子視角按鈕
+      const subBar = document.getElementById("subBar");
+      subBar.innerHTML = subKeys.map(k => `
+        <button class="sub-btn ${k === currentSub ? "active" : ""}" data-sub="${k}">
+          ${modeObj.subs[k].label}
+        </button>
+      `).join("");
+
+      subBar.querySelectorAll(".sub-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentSub = btn.dataset.sub;
+          renderAll();
+        });
+      });
+
+      const subObj = currentSub ? modeObj.subs[currentSub] : null;
+      if (!subObj) return;
+
+      document.getElementById("cardGrid").innerHTML = (subObj.cards || []).map(c => `
         <div class="card">
           <div class="card-label">${c.label}</div>
           <div class="card-val">${c.value}</div>
@@ -255,41 +381,40 @@
         </div>
       `).join("");
 
-      document.getElementById("noteTitle").textContent = tabObj.noteTitle || "觀察摘要";
-      document.getElementById("noteBody").textContent = tabObj.noteBody || "";
-      drawChart(tabObj.series || []);
+      document.getElementById("panelTitle").textContent = subObj.title || modeObj.name;
+      document.getElementById("panelDesc").textContent = subObj.desc || "";
+      drawLineChart(subObj.series || []);
     }
 
-    document.querySelectorAll(".tab-btn").forEach(btn => {
+    document.querySelectorAll(".mode-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        currentTab = btn.dataset.tab;
-        render();
+        currentMode = btn.dataset.mode;
+        currentSub = null;
+        renderAll();
       });
     });
 
-    document.getElementById("copyCleanBtn").addEventListener("click", async () => {
-      // 只保留 origin + pathname，確保不含任何查詢參數或私人資訊
+    document.getElementById("copyCleanUrl").addEventListener("click", async () => {
       const cleanUrl = window.location.origin + window.location.pathname;
       try {
         await navigator.clipboard.writeText(cleanUrl);
-        alert("已複製純淨公開連結：\n" + cleanUrl);
+        alert("已複製純淨公開連結（不含任何參數）：\n" + cleanUrl);
       } catch (_) {
         prompt("請長按複製以下純淨公開連結：", cleanUrl);
       }
     });
 
-    // 若儲存庫根目錄有手動推送的 public_data.json，就載入它；否則用預設資料
     fetch("./public_data.json", { cache: "no-store" })
       .then(res => res.ok ? res.json() : null)
       .then(json => {
-        if (json && json.tabs) {
-          dashboardData = json;
+        if (json && json.modes) {
+          stateData = json;
         }
-        render();
+        renderAll();
       })
-      .catch(() => render());
+      .catch(() => renderAll());
   </script>
 </body>
 </html>
