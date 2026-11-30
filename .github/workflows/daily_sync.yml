@@ -125,13 +125,14 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "GitHub Actions AutoSync"
+          git checkout -- "market_sync_timestamps.json" "台股與G7每日開盤收盤資料庫.xlsx" || true
           git add "public-view.html"
           if ! git diff --quiet || ! git diff --staged --quiet; then
             git commit -m "Auto-update public-view.html 10m after encrypted sync ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M CST'))"
           fi
           if ! git pull --no-rebase --no-edit origin main; then
-            git checkout --ours -- .
-            git add -A
+            git checkout --ours -- "public-view.html"
+            git add "public-view.html"
             git commit --no-edit || true
           fi
           git push
