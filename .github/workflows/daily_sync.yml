@@ -80,3 +80,50 @@ jobs:
           rm -f "台股與G7量化預測與歷史回測互動網頁.html"
           git add "台股與G7每日開盤收盤資料庫.xlsx" "index.html" "market_sync_timestamps.json"
           git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update encrypted market data ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M CST'))" && git push)
+
+  publish-public-view:
+    needs: sync-market-data
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. 等待加密頁更新完成後延遲 10 分鐘
+        run: sleep 600
+
+      - name: 2. 檢出儲存庫最新檔案
+        uses: actions/checkout@v4
+
+      - name: 3. 設定 Python 3.11 執行環境
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 4. 安裝量化分析與 Excel 套件
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas numpy yfinance openpyxl scikit-learn
+
+      - name: 5. 產生最新公開版網頁 public-view.html
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            GROUP="${{ github.event.inputs.target_group }}"
+          elif [ "${{ github.event.schedule }}" == "45 5 * * 1-5" ]; then
+            GROUP="TW"
+          elif [ "${{ github.event.schedule }}" == "45 6 * * 1-5" ]; then
+            GROUP="JP"
+          elif [ "${{ github.event.schedule }}" == "15 17 * * 1-5" ]; then
+            GROUP="EU"
+          elif [ "${{ github.event.schedule }}" == "20 21 * * 1-5" ]; then
+            GROUP="US"
+          else
+            GROUP="ALL"
+          fi
+          TZ='Asia/Taipei' python daily_auto_update.py $GROUP
+          cp "台股與G7量化預測與歷史回測互動網頁.html" "public-view.html"
+          rm -f "台股與G7量化預測與歷史回測互動網頁.html"
+
+      - name: 6. 自動將更新後的公開版網頁推送回 GitHub
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "GitHub Actions AutoSync"
+          git add "public-view.html"
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update public-view.html 10m after encrypted sync ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M CST'))" && git push)
