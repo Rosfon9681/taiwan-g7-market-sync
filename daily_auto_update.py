@@ -27,7 +27,7 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v10-full-release"
+LAYOUT_VERSION = "2026.12.01-v11-synced-release"
 LAYOUT_CHANGELOG = [
     "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
     "逾 10 分鐘未確認且未取消時自動推送公開頁；背景自動排程不受影響，仍照常推送最新資料",
@@ -739,10 +739,10 @@ user_decision = layout_state.get("user_decision", "pending")
 
 if user_decision == "confirmed":
   push_public_layout = True
-  layout_status_label = "已確認（立即推送公開版）"
+  layout_status_label = "已確認（立即推送公開頁）"
 elif user_decision == "cancelled":
   push_public_layout = False
-  layout_status_label = "已取消推送至公開版（排程仍更新最新資料）"
+  layout_status_label = "已取消推送至公開頁（排程仍更新最新資料）"
 else:
   if elapsed_sec >= 600:
     push_public_layout = True
@@ -750,7 +750,9 @@ else:
   else:
     push_public_layout = False
     remain_sec = int(600 - elapsed_sec)
-    layout_status_label = f"待確認中（剩餘約 {remain_sec // 60} 分 {remain_sec % 60} 秒未確認將自動推送）"
+    layout_status_label = (
+        f"待確認中（剩餘約 {remain_sec // 60} 分 {remain_sec % 60} 秒未確認將自動推送）"
+    )
 
 layout_state["last_data_sync_at"] = now_str
 layout_state["push_public_layout"] = push_public_layout
@@ -1532,7 +1534,7 @@ html_content = f"""<!DOCTYPE html>
 
     <div id="macroRow" class="macro-banner hidden">
       <div>
-        <strong>📊 台灣、G7 與中港總經暨估值指標庫：</strong>同步追蹤十大經濟體近期實質 GDP 成長率、動態巴菲特指數（總市值/GDP）與《經濟學人》大麥克指數（PPP 匯率偏差）。
+        <strong>📊 台灣、G7 與中港總經暨估值指標庫：</strong>同步追蹤近期實質 GDP 成長率、動態巴菲特指數（總市值/GDP）與《經濟學人》大麥克指數（PPP 匯率偏差）。
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <label style="font-weight:bold;">檢視焦點與 GDP 趨勢國家：</label>
@@ -1759,6 +1761,9 @@ function closeReleaseModalOnly() {{
 
 function cancelPushToPublic() {{
   localStorage.setItem(getDecisionKey(), 'cancelled');
+  if (typeof window.onLayoutDecisionSync === 'function') {{
+    window.onLayoutDecisionSync('cancelled', getLayoutVer());
+  }}
   updateReleaseButtonAppearance();
   document.getElementById('releaseModalBackdrop').classList.add('hidden');
 }}
@@ -1766,6 +1771,9 @@ function cancelPushToPublic() {{
 function confirmAndPushNow() {{
   localStorage.setItem(getDecisionKey(), 'confirmed');
   localStorage.setItem(`layout_confirmed_at_${{getLayoutVer()}}`, new Date().toISOString());
+  if (typeof window.onLayoutDecisionSync === 'function') {{
+    window.onLayoutDecisionSync('confirmed', getLayoutVer());
+  }}
   updateReleaseButtonAppearance();
   document.getElementById('releaseModalBackdrop').classList.add('hidden');
 }}
