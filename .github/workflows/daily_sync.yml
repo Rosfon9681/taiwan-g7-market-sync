@@ -136,28 +136,24 @@ jobs:
             PUSH_MODE="auto"
           fi
 
-          # 1. 手動指定取消推送
           if [ "$PUSH_MODE" = "cancel" ]; then
             echo "使用者選擇取消推送至公開頁"
             echo "should_push=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # 2. 手動指定立即推送（免等 10 分鐘）
           if [ "$PUSH_MODE" = "immediate" ]; then
             echo "使用者選擇立即推送至公開頁，跳過等待"
             echo "should_push=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # 3. 手動觸發排程且無程式/版面更新 -> 無需確認，立即推送公開頁
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$CODE_CHANGED" = "false" ]; then
             echo "手動純排程且無版面/程式更新，免確認立即推送至公開頁"
             echo "should_push=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # 4. 檢查 layout_release_state.json 狀態
           DECISION=$(python -c "import json, os; d=json.load(open('layout_release_state.json', encoding='utf-8')) if os.path.exists('layout_release_state.json') else {}; print(d.get('user_decision', 'none'))")
           if [ "$DECISION" = "cancelled" ]; then
             echo "狀態為已取消推送，略過公開頁更新"
@@ -170,7 +166,6 @@ jobs:
             exit 0
           fi
 
-          # 5. 有版面/程式更新且尚未確認：最多等待 10 分鐘 (600 秒)，每 15 秒檢查一次是否已確認或取消
           echo "偵測到新改動且尚未確認，進入最多 10 分鐘自動倒數（期間確認即提前推送，逾時自動推送）..."
           WAITED=0
           MAX_WAIT=600
@@ -204,7 +199,7 @@ jobs:
           import re
           with open('台股與G7量化預測與歷史回測互動網頁.html', 'r', encoding='utf-8') as f:
               html = f.read()
-          html = re.sub(r'<!-- 右上方固定.*?</body>', '</body>', html, flags=re.S)
+          html = re.sub(r'<button type=\"button\" id=\"floatingReleaseBtn\".*?</html>', '</body>\n</html>', html, flags=re.S)
           with open('public-view.html', 'w', encoding='utf-8') as f:
               f.write(html)
           print('已成功產出最新 public-view.html')
