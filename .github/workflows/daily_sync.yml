@@ -1,5 +1,9 @@
 name: 台股與 G7 分時段盤後自動更新排程
 
+concurrency:
+  group: taiwan-g7-market-sync-main
+  cancel-in-progress: false
+
 on:
   schedule:
     # 台灣時間 13:45 (UTC 05:45) - 台股收盤後
