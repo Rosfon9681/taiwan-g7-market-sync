@@ -27,11 +27,12 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v9-three-btn-10m-push"
+LAYOUT_VERSION = "2026.12.01-v10-full-release"
 LAYOUT_CHANGELOG = [
-    "確認頁改為三鍵配置：確認鍵（立即推送公開頁）、關閉鍵（僅關確認頁）、取消推送鍵（取消推送至公開頁）",
-    "加密頁按下確認後立即推送至公開頁（免等 10 分鐘）；若逾 10 分鐘未確認且未取消，則自動推送至公開頁",
-    "全模式擴充圖表、模式三景氣循環資料、模式六詳細內文與下方 AI 智慧對比、模式七非常駐高關聯市場擴充",
+    "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
+    "逾 10 分鐘未確認且未取消時自動推送公開頁；背景自動排程不受影響，仍照常推送最新資料",
+    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充",
+    "右上方固定加大確認鍵（不擋路）與台股漲紅／跌綠顏色標準",
 ]
 
 SECTOR_LABELS = [
@@ -713,10 +714,6 @@ print(
     f"[{now_str}] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
 
-# 讀取並維護版面與公開版推送狀態：
-# - 按下確認：立即推送公開版（confirmed_version = LAYOUT_VERSION, push_public_layout = True）
-# - 取消推送：取消推送版面至公開版（push_public_layout = False），但背景排程仍更新最新資料
-# - 超過 10 分鐘（600 秒）未確認且未取消：自動推送公開版（push_public_layout = True）
 if os.path.exists(layout_state_path):
   try:
     with open(layout_state_path, "r", encoding="utf-8") as f:
@@ -1372,7 +1369,7 @@ html_content = f"""<!DOCTYPE html>
   body {{ margin: 0; background: var(--bg); color: var(--text); padding-top: 12px; }}
   header {{
     background: linear-gradient(135deg, var(--primary), #0f172a);
-    color: white; padding: 20px 180px 20px 32px; display: flex; justify-content: space-between; align-items: center;
+    color: white; padding: 20px 185px 20px 32px; display: flex; justify-content: space-between; align-items: center;
     box-shadow: 0 4px 12px rgba(0,0,0,0.12);
   }}
   header h1 {{ margin: 0; font-size: 20px; }}
@@ -1635,12 +1632,10 @@ html_content = f"""<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 右上方固定、加大且不擋路之版面／版本確認按鈕 -->
 <button type="button" id="floatingReleaseBtn" class="floating-release-btn" onclick="openReleaseModal()">
   版面確認
 </button>
 
-<!-- 確認頁：含「確認鍵」、「關閉鍵」、「取消推送鍵」三鍵 -->
 <div id="releaseModalBackdrop" class="release-modal-backdrop hidden">
   <div class="release-modal">
     <h3 id="releaseModalTitle">版面配置更新功能清單與確認</h3>
