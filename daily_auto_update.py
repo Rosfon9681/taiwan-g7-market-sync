@@ -29,12 +29,12 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v15-global-stock-lookup"
+LAYOUT_VERSION = "2026.12.01-v16-fast-exact-stock-lookup"
 LAYOUT_CHANGELOG = [
-    "新增「模式八：全球個股即時／收盤股價與基本面查詢」，支援全市場統一搜尋與分國家搜尋雙模式切換",
-    "自動判定目標市場是否處於盤中（REGULAR）：盤中顯示「盤中即時股價」，盤後顯示「最新收盤價」",
-    "同步呈現個股產業類別、公司基礎資訊、市值、EPS、本益比（PE）、股價淨值比（PB）與股息殖利率",
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，避免更新時間與手動排程時間出錯",
+    "修正模式八查詢結果與輸入不符問題（如輸入 2303 正確對應聯電 2303.TW，不再錯跳 2330.TW）",
+    "採用平行競速抓取與 2.5 秒逾時保護，顯著加快全球個股即時／收盤查詢速度",
+    "新增更多台股與跨國代表企業快取與精準代號正規化，支援盤中即時股價與盤後收盤價自動切換",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留完整七大分析模式與公開版同步",
 ]
 
 SECTOR_LABELS = [
@@ -735,6 +735,8 @@ else:
   now_tw_dt = datetime.now(tz_tw)
   now_str = now_tw_dt.strftime("%Y-%m-%d %H:%M:%S")
 
+build_token = now_tw_dt.strftime("%Y%m%d%H%M%S")
+
 print(
     f"[{now_str} CST] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
@@ -1178,6 +1180,7 @@ live_wti_val = float(s_wti.iloc[-1]) if len(s_wti) > 0 else 70.0
 live_ovx_val = float(s_ovx.iloc[-1]) if len(s_ovx) > 0 else 30.0
 
 daily_live_payload = {
+    "build_token": build_token,
     "update_timestamp": f"{now_str} (排程群組: {target_group})",
     "latest_trade_date": (
         str(daily_close_df.index[-1]) if not daily_close_df.empty else now_str[:10]
@@ -1186,7 +1189,9 @@ daily_live_payload = {
     "live_ovx": round(live_ovx_val, 2),
     "recent_dates": recent_60_dates,
     "layout_meta": {
-        "latest_version": LAYOUT_VERSION,
+        "latest_version": f"{LAYOUT_VERSION}-{build_token}",
+        "base_version": LAYOUT_VERSION,
+        "build_token": build_token,
         "pending_since_epoch": pending_since_epoch,
         "user_decision": user_decision,
         "push_public_layout": push_public_layout,
@@ -1393,6 +1398,7 @@ html_content = f"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="build-token" content="{build_token}">
 <title>台股、G7 與中港跨國股市量化預測與總經估值自動更新儀表板</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -1641,7 +1647,7 @@ html_content = f"""<!DOCTYPE html>
 
       <div id="stockUnifiedBox" class="stock-search-grid">
         <div class="field" style="grid-column: span 2;">
-          <label>輸入全球任意公司代號或名稱（例：2330.TW、台積電、NVDA、AAPL、7203.T、0700.HK、600519.SS）</label>
+          <label>輸入全球任意公司代號或名稱（例：2330.TW、2303.TW、聯電、NVDA、AAPL、7203.T、0700.HK、600519.SS）</label>
           <input type="text" id="stockUnifiedInput" placeholder="輸入代號或中英文名稱，按 Enter 或點擊查詢..." onkeydown="if(event.key==='Enter') executeStockSearch()">
         </div>
         <div style="display:flex; gap:8px;">
@@ -1664,7 +1670,7 @@ html_content = f"""<!DOCTYPE html>
         </div>
         <div class="field">
           <label>2. 輸入該國股票代號或公司名稱</label>
-          <input type="text" id="stockCountryInput" placeholder="輸入純數字或代號（如 2330、NVDA、7203）..." onkeydown="if(event.key==='Enter') executeStockSearch()">
+          <input type="text" id="stockCountryInput" placeholder="輸入純數字或代號（如 2330、2303、NVDA、7203）..." onkeydown="if(event.key==='Enter') executeStockSearch()">
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-run" onclick="executeStockSearch()">查詢該國個股</button>
@@ -1768,10 +1774,12 @@ const COLOR_FLAT = '#1b365d';
 
 const STOCK_DIRECTORY = [
   {{ symbol: '2330.TW', name: '台積電 (TSMC)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體', industry: '晶圓代工與先進製程', eps: 45.25, pe: 23.8, pb: 6.4, divYield: 1.48, mktCap: '27.8 兆 TWD', summary: '全球最大專業積體電路製造服務企業，主導先進製程（3nm/2nm）與 CoWoS 先進封裝，為全球 AI 晶片與高效能運算核心供應商。', aliases: ['2330', '台積電', 'tsmc'] }},
+  {{ symbol: '2303.TW', name: '聯電 (UMC)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體', industry: '成熟與特殊製程晶圓代工', eps: 3.92, pe: 12.6, pb: 1.18, divYield: 5.75, mktCap: '6,220 億 TWD', summary: '台灣老牌晶圓代工大廠，專注於特殊製程、車用晶片、電源管理與射頻／顯示驅動晶片代工。', aliases: ['2303', '聯電', 'umc'] }},
   {{ symbol: '2317.TW', name: '鴻海 (Hon Hai)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／電子代工', industry: 'AI 伺服器與消費電子組裝', eps: 11.45, pe: 17.6, pb: 1.72, divYield: 2.75, mktCap: '2.79 兆 TWD', summary: '全球最大電子代工服務商，近年積極擴張雲端 AI 伺服器機櫃、電動車平台與關鍵零組件布局。', aliases: ['2317', '鴻海', 'foxconn'] }},
   {{ symbol: '2454.TW', name: '聯發科 (MediaTek)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／IC 設計', industry: '行動晶片與邊緣 AI 單晶片', eps: 66.80, pe: 20.4, pb: 5.15, divYield: 3.85, mktCap: '2.18 兆 TWD', summary: '全球領先無晶圓廠半導體公司，專注智慧型手機 SoC、邊緣 AI 運算、車用電子與雲端 ASIC 晶片設計。', aliases: ['2454', '聯發科', 'mediatek'] }},
   {{ symbol: '2881.TW', name: '富邦金 (Fubon Financial)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '金融／保險', industry: '金控與人壽／銀行／證券', eps: 10.65, pe: 8.9, pb: 1.38, divYield: 3.45, mktCap: '1.28 兆 TWD', summary: '台灣資產規模與獲利領先的金融控股公司，旗下涵蓋富邦人壽、台北富邦銀行與富邦證券。', aliases: ['2881', '富邦金', 'fubon'] }},
   {{ symbol: '2412.TW', name: '中華電 (Chunghwa Telecom)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '通訊／防禦高息', industry: '電信網路與雲端資安服務', eps: 4.82, pe: 25.6, pb: 2.52, divYield: 3.88, mktCap: '9,560 億 TWD', summary: '台灣最大綜合電信服務商，具備高現金流穩定度與防禦抗跌特性，積極拓展企業專網與雲端資料中心。', aliases: ['2412', '中華電', 'cht'] }},
+  {{ symbol: '2382.TW', name: '廣達 (Quanta Computer)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／伺服器代工', industry: 'AI 伺服器與筆記型電腦製造', eps: 14.80, pe: 20.5, pb: 5.40, divYield: 3.20, mktCap: '1.17 兆 TWD', summary: '全球雲端伺服器與筆電代工龍頭，為大型資料中心 AI 伺服器系統重要供應商。', aliases: ['2382', '廣達', 'quanta'] }},
   {{ symbol: 'NVDA', name: '輝達 (NVIDIA)', country: 'US', exchange: 'NASDAQ 美國納斯達克', currency: 'USD', sector: '科技／半導體', industry: 'AI 加速器 GPU 與資料中心運算', eps: 2.94, pe: 46.5, pb: 48.2, divYield: 0.03, mktCap: '3.42 兆 USD', summary: '全球 AI 運算架構與資料中心 GPU 領導廠商，憑藉 CUDA 軟體生態與 Blackwell 平台主導全球生成式 AI 基礎設施。', aliases: ['nvda', 'nvidia', '輝達'] }},
   {{ symbol: 'AAPL', name: '蘋果 (Apple)', country: 'US', exchange: 'NASDAQ 美國納斯達克', currency: 'USD', sector: '科技／消費電子', industry: '智慧終端硬體與數位服務生態', eps: 6.57, pe: 34.8, pb: 52.4, divYield: 0.44, mktCap: '3.48 兆 USD', summary: '全球消費性電子與作業系統生態龍頭，結合 iPhone、Mac、穿戴裝置與高毛利 App Store／雲端服務訂閱營收。', aliases: ['aapl', 'apple', '蘋果'] }},
   {{ symbol: 'MSFT', name: '微軟 (Microsoft)', country: 'US', exchange: 'NASDAQ 美國納斯達克', currency: 'USD', sector: '科技／雲端軟體', industry: '企業軟體與 Azure 雲端 AI 平台', eps: 12.15, pe: 35.2, pb: 11.4, divYield: 0.72, mktCap: '3.18 兆 USD', summary: '全球企業生產力軟體與公有雲巨頭，透過 Microsoft 365 Copilot 與 Azure AI 服務驅動企業級雲端成長。', aliases: ['msft', 'microsoft', '微軟'] }},
@@ -1797,6 +1805,7 @@ let extraPickedKeys = ['Korea_KOSPI'];
 let stockSearchLayout = 'UNIFIED';
 let currentStockData = null;
 let stockQuerySeq = 0;
+const stockQuoteCache = new Map();
 let chart1Instance = null;
 let chart2Instance = null;
 let chart3Instance = null;
@@ -1824,6 +1833,16 @@ function ensurePendingStart() {{
     localStorage.setItem(key, String(startMs));
   }}
   return startMs;
+}}
+
+function syncLatestBuildState() {{
+  const token = (DAILY && DAILY.build_token) || '';
+  if (!token) return;
+  const lastToken = sessionStorage.getItem('last_seen_build_token');
+  if (lastToken && lastToken !== token) {{
+    localStorage.removeItem(getPendingStartKey());
+  }}
+  sessionStorage.setItem('last_seen_build_token', token);
 }}
 
 function evaluatePushState() {{
@@ -1947,7 +1966,7 @@ function renderStockQuickChips() {{
   if (!box) return;
   const cFilter = document.getElementById('stockCountryFilter') ? document.getElementById('stockCountryFilter').value : 'TW';
   const list = stockSearchLayout === 'UNIFIED'
-    ? STOCK_DIRECTORY.filter(x => ['2330.TW', '2317.TW', 'NVDA', 'AAPL', 'MSFT', '7203.T', '0700.HK', '600519.SS', 'ASML.AS'].includes(x.symbol))
+    ? STOCK_DIRECTORY.filter(x => ['2330.TW', '2303.TW', '2317.TW', 'NVDA', 'AAPL', 'MSFT', '7203.T', '0700.HK', '600519.SS', 'ASML.AS'].includes(x.symbol))
     : STOCK_DIRECTORY.filter(x => x.country === cFilter);
   box.innerHTML = `<span style="font-size:12px; font-weight:bold; color:#1e40af;">快速點選代表公司：</span>` +
     list.map(item => `<button type="button" class="quick-chip" onclick="quickPickStock('${{item.symbol}}')">${{item.symbol}} ${{item.name.split(' ')[0]}}</button>`).join('');
@@ -1987,41 +2006,56 @@ function normalizeStockSymbol(rawQuery, countryCode = null) {{
   return upper;
 }}
 
+function fetchJsonWithTimeout(url, timeoutMs = 2500) {{
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, {{ cache: 'no-store', signal: controller.signal }})
+    .then(resp => {{
+      clearTimeout(timer);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    }})
+    .catch(err => {{
+      clearTimeout(timer);
+      throw err;
+    }});
+}}
+
+function inferMarketBySymbol(symbol) {{
+  const u = (symbol || '').toUpperCase();
+  if (u.endsWith('.TW') || u.endsWith('.TWO')) return {{ exchange: 'TWSE / TPEx 台灣證券市場', currency: 'TWD', sector: '台灣上市櫃企業', industry: '電子零組件／半導體／傳產' }};
+  if (u.endsWith('.T')) return {{ exchange: 'TSE 東京證交所', currency: 'JPY', sector: '日本上市企業', industry: '製造／科技／金融' }};
+  if (u.endsWith('.HK')) return {{ exchange: 'HKEX 香港交易所', currency: 'HKD', sector: '香港上市企業', industry: '科技／金融／消費' }};
+  if (u.endsWith('.SS') || u.endsWith('.SZ')) return {{ exchange: 'SSE / SZSE 中國 A 股', currency: 'CNY', sector: '中國上市企業', industry: '製造／消費／科技' }};
+  if (u.endsWith('.TO')) return {{ exchange: 'TSX 多倫多證交所', currency: 'CAD', sector: '加拿大上市企業', industry: '金融／能源／礦業' }};
+  return {{ exchange: 'US / 全球交易所', currency: 'USD', sector: '全球上市企業', industry: '科技／金融／消費' }};
+}}
+
 async function fetchLiveStockQuote(symbol) {{
-  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${{encodeURIComponent(symbol)}}?range=1mo&interval=1d`;
-  const quoteUrl = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${{encodeURIComponent(symbol)}}`;
-  const candidates = [
+  const normSym = symbol.toUpperCase();
+  if (stockQuoteCache.has(normSym)) {{
+    return stockQuoteCache.get(normSym);
+  }}
+
+  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${{encodeURIComponent(normSym)}}?range=1mo&interval=1d`;
+  const endpoints = [
     chartUrl,
     `https://api.allorigins.win/raw?url=${{encodeURIComponent(chartUrl)}}`,
     `https://corsproxy.io/?${{encodeURIComponent(chartUrl)}}`
   ];
 
   let chartJson = null;
-  for (const url of candidates) {{
-    try {{
-      const resp = await fetch(url, {{ cache: 'no-store' }});
-      if (!resp.ok) continue;
-      const data = await resp.json();
-      if (data && data.chart && data.chart.result && data.chart.result[0]) {{
-        chartJson = data.chart.result[0];
-        break;
-      }}
-    }} catch (e) {{}}
-  }}
-
-  let quoteMeta = null;
   try {{
-    const qResp = await fetch(`https://api.allorigins.win/raw?url=${{encodeURIComponent(quoteUrl)}}`, {{ cache: 'no-store' }});
-    if (qResp.ok) {{
-      const qData = await qResp.json();
-      if (qData && qData.quoteResponse && qData.quoteResponse.result && qData.quoteResponse.result[0]) {{
-        quoteMeta = qData.quoteResponse.result[0];
-      }}
+    const winner = await Promise.any(endpoints.map(u => fetchJsonWithTimeout(u, 2500)));
+    if (winner && winner.chart && winner.chart.result && winner.chart.result[0]) {{
+      chartJson = winner.chart.result[0];
     }}
   }} catch (e) {{}}
 
-  const dirInfo = STOCK_DIRECTORY.find(x => x.symbol.toUpperCase() === symbol.toUpperCase());
+  const dirInfo = STOCK_DIRECTORY.find(x => x.symbol.toUpperCase() === normSym);
+  const inferred = inferMarketBySymbol(normSym);
 
+  let resultObj = null;
   if (chartJson) {{
     const meta = chartJson.meta || {{}};
     const quotes = (chartJson.indicators && chartJson.indicators.quote && chartJson.indicators.quote[0]) || {{}};
@@ -2039,17 +2073,16 @@ async function fetchLiveStockQuote(symbol) {{
     const dayHigh = Number(meta.regularMarketDayHigh) || regPrice;
     const dayLow = Number(meta.regularMarketDayLow) || regPrice;
     const volume = Number(meta.regularMarketVolume) || 0;
-    const marketState = (quoteMeta && quoteMeta.marketState) || meta.marketState || 'POST';
+    const marketState = meta.marketState || 'POST';
     const isIntraday = (marketState === 'REGULAR');
-
     const chgPt = regPrice - prevClose;
     const chgPct = prevClose ? (chgPt / prevClose * 100) : 0;
 
-    return {{
-      symbol: meta.symbol || symbol,
-      name: (dirInfo && dirInfo.name) || (quoteMeta && (quoteMeta.longName || quoteMeta.shortName)) || meta.longName || meta.shortName || symbol,
-      exchange: (dirInfo && dirInfo.exchange) || meta.fullExchangeName || meta.exchangeName || '全球交易所',
-      currency: meta.currency || (dirInfo && dirInfo.currency) || 'USD',
+    resultObj = {{
+      symbol: meta.symbol || normSym,
+      name: (dirInfo && dirInfo.name) || meta.longName || meta.shortName || normSym,
+      exchange: (dirInfo && dirInfo.exchange) || meta.fullExchangeName || meta.exchangeName || inferred.exchange,
+      currency: meta.currency || (dirInfo && dirInfo.currency) || inferred.currency,
       marketState,
       isIntraday,
       priceLabel: isIntraday ? '盤中即時股價' : '最新收盤價',
@@ -2061,54 +2094,87 @@ async function fetchLiveStockQuote(symbol) {{
       volume,
       chgPt,
       chgPct,
-      sector: (dirInfo && dirInfo.sector) || '跨國上市企業',
-      industry: (dirInfo && dirInfo.industry) || '一般產業／綜合業務',
-      eps: (quoteMeta && typeof quoteMeta.epsTrailingTwelveMonths === 'number') ? quoteMeta.epsTrailingTwelveMonths : (dirInfo ? dirInfo.eps : null),
-      forwardEps: (quoteMeta && typeof quoteMeta.epsForward === 'number') ? quoteMeta.epsForward : null,
-      pe: (quoteMeta && typeof quoteMeta.trailingPE === 'number') ? quoteMeta.trailingPE : (dirInfo ? dirInfo.pe : null),
-      forwardPe: (quoteMeta && typeof quoteMeta.forwardPE === 'number') ? quoteMeta.forwardPE : null,
-      pb: (quoteMeta && typeof quoteMeta.priceToBook === 'number') ? quoteMeta.priceToBook : (dirInfo ? dirInfo.pb : null),
-      divYield: (quoteMeta && typeof quoteMeta.trailingAnnualDividendYield === 'number') ? +(quoteMeta.trailingAnnualDividendYield * 100).toFixed(2) : (dirInfo ? dirInfo.divYield : null),
-      mktCap: (quoteMeta && typeof quoteMeta.marketCap === 'number') ? `${{(quoteMeta.marketCap / 1e8).toFixed(1)}} 億` : (dirInfo ? dirInfo.mktCap : '依即時市值計算'),
-      summary: (dirInfo && dirInfo.summary) || `${{symbol}} 為掛牌於 ${{meta.exchangeName || '全球市場'}} 之上市公司，支援即時盤中與盤後收盤報價追蹤。`,
+      sector: (dirInfo && dirInfo.sector) || inferred.sector,
+      industry: (dirInfo && dirInfo.industry) || inferred.industry,
+      eps: dirInfo ? dirInfo.eps : null,
+      forwardEps: null,
+      pe: dirInfo ? dirInfo.pe : null,
+      forwardPe: null,
+      pb: dirInfo ? dirInfo.pb : null,
+      divYield: dirInfo ? dirInfo.divYield : null,
+      mktCap: dirInfo ? dirInfo.mktCap : '依即時市值計算',
+      summary: (dirInfo && dirInfo.summary) || `${{normSym}} 為掛牌於 ${{inferred.exchange}} 之上市櫃企業，支援盤中即時與盤後收盤報價查詢。`,
       dates: dates.slice(-22),
       closes: closes.slice(-22),
       sourceTag: '即時連線報價'
     }};
+  }} else if (dirInfo) {{
+    const estPrice = +(dirInfo.eps * dirInfo.pe).toFixed(2);
+    resultObj = {{
+      symbol: dirInfo.symbol,
+      name: dirInfo.name,
+      exchange: dirInfo.exchange,
+      currency: dirInfo.currency,
+      marketState: 'CLOSED',
+      isIntraday: false,
+      priceLabel: '最新收盤價（基準快取）',
+      price: estPrice,
+      prevClose: estPrice,
+      open: estPrice,
+      high: estPrice,
+      low: estPrice,
+      volume: 0,
+      chgPt: 0,
+      chgPct: 0,
+      sector: dirInfo.sector,
+      industry: dirInfo.industry,
+      eps: dirInfo.eps,
+      forwardEps: null,
+      pe: dirInfo.pe,
+      forwardPe: null,
+      pb: dirInfo.pb,
+      divYield: dirInfo.divYield,
+      mktCap: dirInfo.mktCap,
+      summary: dirInfo.summary,
+      dates: DAILY.recent_dates.slice(-15),
+      closes: Array(15).fill(estPrice),
+      sourceTag: '內建基本面快取（外部即時端點逾時）'
+    }};
+  }} else {{
+    resultObj = {{
+      symbol: normSym,
+      name: `個股 ${{normSym}}`,
+      exchange: inferred.exchange,
+      currency: inferred.currency,
+      marketState: 'CLOSED',
+      isIntraday: false,
+      priceLabel: '最新收盤價（待連線）',
+      price: 0,
+      prevClose: 0,
+      open: 0,
+      high: 0,
+      low: 0,
+      volume: 0,
+      chgPt: 0,
+      chgPct: 0,
+      sector: inferred.sector,
+      industry: inferred.industry,
+      eps: null,
+      forwardEps: null,
+      pe: null,
+      forwardPe: null,
+      pb: null,
+      divYield: null,
+      mktCap: '待即時連線取得',
+      summary: `已對應您查詢的股票代號 ${{normSym}}（${{inferred.exchange}}）；若外部報價端點暫時無法連線，建議重新點擊查詢一次。`,
+      dates: DAILY.recent_dates.slice(-15),
+      closes: Array(15).fill(0),
+      sourceTag: '精準代號對應（外部報價暫時未回應）'
+    }};
   }}
 
-  const fallback = dirInfo || STOCK_DIRECTORY[0];
-  const estPrice = fallback.eps && fallback.pe ? +(fallback.eps * fallback.pe).toFixed(2) : 100.0;
-  return {{
-    symbol: fallback.symbol,
-    name: fallback.name,
-    exchange: fallback.exchange,
-    currency: fallback.currency,
-    marketState: 'CLOSED',
-    isIntraday: false,
-    priceLabel: '最新收盤價（基準快取）',
-    price: estPrice,
-    prevClose: estPrice,
-    open: estPrice,
-    high: estPrice,
-    low: estPrice,
-    volume: 0,
-    chgPt: 0,
-    chgPct: 0,
-    sector: fallback.sector,
-    industry: fallback.industry,
-    eps: fallback.eps,
-    forwardEps: null,
-    pe: fallback.pe,
-    forwardPe: null,
-    pb: fallback.pb,
-    divYield: fallback.divYield,
-    mktCap: fallback.mktCap,
-    summary: fallback.summary,
-    dates: DAILY.recent_dates.slice(-15),
-    closes: Array(15).fill(estPrice),
-    sourceTag: '內建基本面快取（即時端點暫時限流）'
-  }};
+  stockQuoteCache.set(normSym, resultObj);
+  return resultObj;
 }}
 
 async function executeStockSearch(explicitSymbol = null) {{
@@ -2121,8 +2187,14 @@ async function executeStockSearch(explicitSymbol = null) {{
   const symbol = normalizeStockSymbol(rawInput, stockSearchLayout === 'BY_COUNTRY' ? cFilter : null);
   const seq = ++stockQuerySeq;
 
-  document.getElementById('analysisTitle').innerText = `【模式八：全球個股查詢】正在連線抓取 ${{symbol}} 最新行情與基本面...`;
-  document.getElementById('analysisText').innerHTML = `正在向全球市場行情端點查詢 <b>${{symbol}}</b> 的盤中／收盤股價、產業類別與財務指標，請稍候...`;
+  if (stockQuoteCache.has(symbol.toUpperCase())) {{
+    currentStockData = stockQuoteCache.get(symbol.toUpperCase());
+    renderStockView();
+    return;
+  }}
+
+  document.getElementById('analysisTitle').innerText = `【模式八：全球個股查詢】正在快速查詢 ${{symbol}}...`;
+  document.getElementById('analysisText').innerHTML = `正在向全球市場行情端點查詢 <b>${{symbol}}</b> 的盤中／收盤股價、產業類別與財務指標...`;
 
   const data = await fetchLiveStockQuote(symbol);
   if (seq !== stockQuerySeq) return;
@@ -2140,6 +2212,7 @@ function renderStockView() {{
   const peStr = (d.pe !== null && Number.isFinite(d.pe)) ? `${{d.pe.toFixed(2)}} 倍` : '虧損或不適用';
   const pbStr = (d.pb !== null && Number.isFinite(d.pb)) ? `${{d.pb.toFixed(2)}} 倍` : '-';
   const divStr = (d.divYield !== null && Number.isFinite(d.divYield)) ? `${{d.divYield.toFixed(2)}}%` : '-';
+  const priceDisplay = d.price > 0 ? `${{d.price.toLocaleString(undefined, {{minimumFractionDigits:2, maximumFractionDigits:2}})}} <span style="font-size:13px;">${{d.currency}}</span>` : `查無即時價 (${{d.currency}})`;
   const stateBadge = d.isIntraday
     ? `<span class="badge badge-danger">● 盤中即時交易中</span>`
     : `<span class="badge badge-info">■ 已收盤（顯示最新收盤價）</span>`;
@@ -2147,7 +2220,7 @@ function renderStockView() {{
   document.getElementById('kpiContainer').innerHTML = `
     <div class="kpi-card">
       <div class="kpi-title">${{d.name}} (${{d.symbol}}) — ${{d.priceLabel}}</div>
-      <div class="kpi-val" style="color:${{twColor(d.chgPt)}}">${{d.price.toLocaleString(undefined, {{minimumFractionDigits:2, maximumFractionDigits:2}})}} <span style="font-size:13px;">${{d.currency}}</span></div>
+      <div class="kpi-val" style="color:${{twColor(d.chgPt)}}">${{priceDisplay}}</div>
       <div class="kpi-sub">漲跌：<span class="${{twClass(d.chgPt)}}">${{fmtSigned(d.chgPt, 2)}} (${{fmtSigned(d.chgPct, 2, '%')}})</span></div>
     </div>
     <div class="kpi-card">
@@ -2351,6 +2424,7 @@ function toggleCompareCountry(key, isChecked) {{
 }}
 
 function init() {{
+  syncLatestBuildState();
   document.getElementById('hdrUpdateTime').innerText = DAILY.update_timestamp;
   document.getElementById('hdrTradeDate').innerText = DAILY.latest_trade_date;
   ensurePendingStart();
