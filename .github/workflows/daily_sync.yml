@@ -72,9 +72,9 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 4. 安裝量化分析與 Excel 套件
+      - name: 4. 安裝量化分析、Excel 與加密套件
         run: |
-          pip install --quiet yfinance pandas numpy openpyxl scikit-learn
+          pip install --quiet yfinance pandas numpy openpyxl scikit-learn cryptography
 
       - name: 5. 判斷本次排程對應的時區群組並執行更新
         run: |
@@ -201,10 +201,9 @@ jobs:
         run: |
           if [ -f "台股與G7量化預測與歷史回測互動網頁.html" ]; then
             python -c "
+          import re
           with open('台股與G7量化預測與歷史回測互動網頁.html', 'r', encoding='utf-8') as f:
               html = f.read()
-          # 公開頁移除加密頁專屬的懸浮確認按鈕與確認彈窗
-          import re
           html = re.sub(r'<!-- 右上方固定.*?</body>', '</body>', html, flags=re.S)
           with open('public-view.html', 'w', encoding='utf-8') as f:
               f.write(html)
