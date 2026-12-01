@@ -1,16 +1,16 @@
 {
-  "tracked_version": "2026.12.01-v15-global-stock-lookup",
-  "pending_since_epoch": 1796117299.897709,
-  "pending_since_str": "2026-12-01 17:27:59",
+  "tracked_version": "2026.12.01-v16-fast-exact-stock-lookup",
+  "pending_since_epoch": 1796118310.604469,
+  "pending_since_str": "2026-12-01 17:44:49",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 17:27:59",
+  "last_data_sync_at": "2026-12-01 17:44:49",
   "push_public_layout": false,
   "layout_status_label": "待確認中（剩餘約 10 分 0 秒未確認將自動推送）",
   "changelog": [
-    "新增「模式八：全球個股即時／收盤股價與基本面查詢」，支援全市場統一搜尋與分國家搜尋雙模式切換",
-    "自動判定目標市場是否處於盤中（REGULAR）：盤中顯示「盤中即時股價」，盤後顯示「最新收盤價」",
-    "同步呈現個股產業類別、公司基礎資訊、市值、EPS、本益比（PE）、股價淨值比（PB）與股息殖利率",
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，避免更新時間與手動排程時間出錯"
+    "修正模式八查詢結果與輸入不符問題（如輸入 2303 正確對應聯電 2303.TW，不再錯跳 2330.TW）",
+    "採用平行競速抓取與 2.5 秒逾時保護，顯著加快全球個股即時／收盤查詢速度",
+    "新增更多台股與跨國代表企業快取與精準代號正規化，支援盤中即時股價與盤後收盤價自動切換",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留完整七大分析模式與公開版同步"
   ]
 }
