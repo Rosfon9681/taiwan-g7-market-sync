@@ -1,15 +1,16 @@
 {
-  "tracked_version": "2026.12.01-v17-twse-tpex-fast-lookup",
-  "pending_since_epoch": 1796118979.030507,
-  "pending_since_str": "2026-12-01 17:55:59",
+  "tracked_version": "2026.12.01-v19-remove-mode8",
+  "pending_since_epoch": 1796119539.533065,
+  "pending_since_str": "2026-12-01 18:05:19",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 17:55:59",
+  "last_data_sync_at": "2026-12-01 18:05:19",
   "push_public_layout": false,
   "layout_status_label": "待確認中（剩餘約 10 分 0 秒未確認將自動推送）",
   "changelog": [
-    "整合 TWSE／TPEx 官方即時行情與 .TW／.TWO 自動比對，解決個股查無報價與 2303 誤跳 2330 的問題",
-    "加入平行競速抓取與逾時保護、快取加速，並同步呈現 PE、PB、殖利率與反推 EPS",
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留完整八大分析模式與公開版同步"
+    "移除模式八與個股即時／收盤股價抓取功能，專注於台股、G7 與中港跨國大盤與總經估值分析",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留 build_token 版本同步",
+    "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
+    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充"
   ]
 }
