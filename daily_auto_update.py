@@ -905,6 +905,7 @@ html_content = f"""<!DOCTYPE html>
   :root {{
     --primary: #1b365d; --secondary: #2b547e; --accent: #0ea5e9;
     --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --up: #dc2626; --down: #16a34a;
     --danger: #dc2626; --success: #16a34a; --warning: #d97706; --border: #e2e8f0;
   }}
   * {{ box-sizing: border-box; font-family: "Microsoft JhengHei", "Segoe UI", sans-serif; }}
@@ -941,7 +942,7 @@ html_content = f"""<!DOCTYPE html>
   .field label {{ font-size: 12.5px; font-weight: bold; color: var(--secondary); }}
   .field input, .field select {{ padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }}
   .btn-run {{ padding: 10px 18px; border-radius: 8px; border: none; background: var(--accent); color: white; font-weight: bold; cursor: pointer; }}
-  .btn-stress {{ padding: 10px 14px; border-radius: 8px; border: 1px solid #fca5a5; background: #fef2f2; color: var(--danger); font-weight: bold; cursor: pointer; }}
+  .btn-stress {{ padding: 10px 14px; border-radius: 8px; border: 1px solid #fca5a5; background: #fef2f2; color: var(--up); font-weight: bold; cursor: pointer; }}
   .live-banner {{
     background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid #dc2626;
     border-radius: 8px; padding: 14px 18px; font-size: 13.5px; color: #7f1d1d;
@@ -974,6 +975,9 @@ html_content = f"""<!DOCTYPE html>
   .badge-danger {{ background: #fee2e2; color: #b91c1c; }}
   .badge-success {{ background: #dcfce7; color: #15803d; }}
   .badge-warn {{ background: #fef3c7; color: #b45309; }}
+  .chg-up {{ color: var(--up); font-weight: bold; }}
+  .chg-down {{ color: var(--down); font-weight: bold; }}
+  .chg-flat {{ color: var(--text); font-weight: bold; }}
   .charts-two {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }}
   @media (max-width: 960px) {{ .charts-two {{ grid-template-columns: 1fr; }} }}
   .hidden {{ display: none !important; }}
@@ -1101,12 +1105,36 @@ const DAILY = {json_daily};
 const MACRO = {json_macro};
 const COUNTRY_KEYS = Object.keys(MODELS.countries);
 
+// 台股習慣：漲紅 (#dc2626)、跌綠 (#16a34a)
+const COLOR_UP = '#dc2626';
+const COLOR_DOWN = '#16a34a';
+const COLOR_FLAT = '#1b365d';
+
 let currentScope = 'DAILY';
 let currentFunc = 'PREDICT';
 let selectedCountryKey = 'Taiwan_TAIEX';
 let chart1Instance = null;
 let chart2Instance = null;
 let chart3Instance = null;
+
+function twColor(val) {{
+  if (val > 0) return COLOR_UP;
+  if (val < 0) return COLOR_DOWN;
+  return COLOR_FLAT;
+}}
+
+function twClass(val) {{
+  if (val > 0) return 'chg-up';
+  if (val < 0) return 'chg-down';
+  return 'chg-flat';
+}}
+
+function fmtSigned(val, decimals = 2, suffix = '') {{
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '-';
+  const sign = n > 0 ? '+' : '';
+  return `${{sign}}${{n.toFixed(decimals)}}${{suffix}}`;
+}}
 
 function handleCountryChange(countryKey) {{
   selectedCountryKey = countryKey || 'Taiwan_TAIEX';
@@ -1237,8 +1265,8 @@ function renderSectorTrendView() {{
 
   document.getElementById('kpiContainer').innerHTML = `
     <div class="kpi-card"><div class="kpi-title">${{cur.name}} 最新股市收盤指數</div><div class="kpi-val">${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{cur.latest_date}} | 開盤：${{cur.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div></div>
-    <div class="kpi-card"><div class="kpi-title">當日開盤至收盤變動</div><div class="kpi-val" style="color:${{cur.intraday_diff_pt>=0?'var(--success)':'var(--danger)'}}">${{(cur.intraday_diff_pt>=0?'+':'') + cur.intraday_diff_pt.toFixed(2)}}</div><div class="kpi-sub">開收振幅：${{(cur.intraday_pct>=0?'+':'') + cur.intraday_pct.toFixed(2)}}%</div></div>
-    <div class="kpi-card"><div class="kpi-title">較前一日（${{cur.prev_date}}）變動</div><div class="kpi-val" style="color:${{cur.day_diff_pt>=0?'var(--success)':'var(--danger)'}}">${{(cur.day_chg_pct>=0?'+':'') + cur.day_chg_pct.toFixed(2)}}%</div><div class="kpi-sub">點數變動：${{(cur.day_diff_pt>=0?'+':'') + cur.day_diff_pt.toFixed(2)}} 點 (前收 ${{cur.prev_close.toLocaleString(undefined, {{minimumFractionDigits:2}})}})</div></div>
+    <div class="kpi-card"><div class="kpi-title">當日開盤至收盤變動</div><div class="kpi-val" style="color:${{twColor(cur.intraday_diff_pt)}}">${{fmtSigned(cur.intraday_diff_pt, 2)}}</div><div class="kpi-sub">開收振幅：<span class="${{twClass(cur.intraday_pct)}}">${{fmtSigned(cur.intraday_pct, 2, '%')}}</span></div></div>
+    <div class="kpi-card"><div class="kpi-title">較前一日（${{cur.prev_date}}）變動</div><div class="kpi-val" style="color:${{twColor(cur.day_chg_pct)}}">${{fmtSigned(cur.day_chg_pct, 2, '%')}}</div><div class="kpi-sub">點數變動：<span class="${{twClass(cur.day_diff_pt)}}">${{fmtSigned(cur.day_diff_pt, 2, ' 點')}}</span> (前收 ${{cur.prev_close.toLocaleString(undefined, {{minimumFractionDigits:2}})}})</div></div>
     <div class="kpi-card"><div class="kpi-title">目前較傾向產業</div><div class="kpi-val" style="font-size:16px; line-height:1.35;">${{cur.favored_sectors}}</div><div class="kpi-sub">訊號：${{cur.signal}}</div></div>
   `;
 
@@ -1258,8 +1286,8 @@ function renderSectorTrendView() {{
       <td>${{m.name}}</td>
       <td>${{m.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td>
       <td><strong>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td>
-      <td style="color:${{m.intraday_diff_pt>=0?'var(--success)':'var(--danger)'}}; font-weight:bold;">${{(m.intraday_diff_pt>=0?'+':'') + m.intraday_diff_pt.toFixed(2)}} (${{(m.intraday_pct>=0?'+':'') + m.intraday_pct.toFixed(2)}}%)</td>
-      <td style="color:${{m.day_diff_pt>=0?'var(--success)':'var(--danger)'}}; font-weight:bold;">${{(m.day_diff_pt>=0?'+':'') + m.day_diff_pt.toFixed(2)}} (${{(m.day_chg_pct>=0?'+':'') + m.day_chg_pct.toFixed(2)}}%)</td>
+      <td class="${{twClass(m.intraday_diff_pt)}}">${{fmtSigned(m.intraday_diff_pt, 2)}} (${{fmtSigned(m.intraday_pct, 2, '%')}})</td>
+      <td class="${{twClass(m.day_diff_pt)}}">${{fmtSigned(m.day_diff_pt, 2)}} (${{fmtSigned(m.day_chg_pct, 2, '%')}})</td>
       <td style="text-align:left;">${{m.favored_sectors}}</td>
     </tr>`;
   }}).join('');
@@ -1311,16 +1339,16 @@ function renderMacroView() {{
   const selMacroName = MODELS.countries[selMacroK].name;
 
   document.getElementById('kpiContainer').innerHTML = `
-    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：${{(curDaily.day_chg_pct>=0?'+':'') + curDaily.day_chg_pct.toFixed(2)}}%</div></div>
-    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 最新 GDP 成長率</div><div class="kpi-val" style="color:${{selMacroGdp.latest_rate>=0?'var(--success)':'var(--danger)'}}">${{selMacroGdp.latest_rate>=0?'+':''}}${{selMacroGdp.latest_rate.toFixed(2)}}%</div><div class="kpi-sub">${{selMacroGdp.period}} | 全年預測：+${{selMacroGdp.forecast_2026.toFixed(2)}}%</div></div>
-    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 動態巴菲特指數</div><div class="kpi-val" style="color:var(--danger)">${{selMacroBuf.ratio.toFixed(1)}}%</div><div class="kpi-sub"><span class="badge ${{selMacroBuf.badge}}">${{selMacroBuf.status}}</span></div></div>
-    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 大麥克 PPP 偏差</div><div class="kpi-val">${{selMacroBm.usd_raw >= 0 ? '+' : ''}}${{selMacroBm.usd_raw.toFixed(1)}}%</div><div class="kpi-sub">美元換算價 $${{selMacroBm.dollar_price.toFixed(2)}} (基準美國 $${{MACRO.big_mac['US_SP500'].dollar_price.toFixed(2)}})</div></div>
+    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：<span class="${{twClass(curDaily.day_chg_pct)}}">${{fmtSigned(curDaily.day_chg_pct, 2, '%')}}</span></div></div>
+    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 最新 GDP 成長率</div><div class="kpi-val" style="color:${{twColor(selMacroGdp.latest_rate)}}">${{fmtSigned(selMacroGdp.latest_rate, 2, '%')}}</div><div class="kpi-sub">${{selMacroGdp.period}} | 全年預測：<span class="${{twClass(selMacroGdp.forecast_2026)}}">${{fmtSigned(selMacroGdp.forecast_2026, 2, '%')}}</span></div></div>
+    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 動態巴菲特指數</div><div class="kpi-val" style="color:${{selMacroBuf.ratio >= 115 ? COLOR_UP : COLOR_DOWN}}">${{selMacroBuf.ratio.toFixed(1)}}%</div><div class="kpi-sub"><span class="badge ${{selMacroBuf.badge}}">${{selMacroBuf.status}}</span></div></div>
+    <div class="kpi-card"><div class="kpi-title">${{selMacroName}} 大麥克 PPP 偏差</div><div class="kpi-val" style="color:${{twColor(selMacroBm.usd_raw)}}">${{fmtSigned(selMacroBm.usd_raw, 1, '%')}}</div><div class="kpi-sub">美元換算價 $${{selMacroBm.dollar_price.toFixed(2)}} (基準美國 $${{MACRO.big_mac['US_SP500'].dollar_price.toFixed(2)}})</div></div>
   `;
 
   document.getElementById('analysisTitle').innerText = `【模式四：台灣與 G7 總體經濟成長率暨估值指標深度解析】焦點市場：${{selMacroName}}`;
   document.getElementById('analysisText').innerHTML = `
-    <strong>1. 所選市場最新股市與成長動能（${{selMacroName}}）：</strong>最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（單日 <b>${{(curDaily.day_chg_pct>=0?'+':'') + curDaily.day_chg_pct.toFixed(2)}}%</b>），近期實質 GDP 成長率達 <b>${{selMacroGdp.latest_rate>=0?'+':''}}${{selMacroGdp.latest_rate.toFixed(2)}}%</b>（${{selMacroGdp.period}}，全年預測 <b>+${{selMacroGdp.forecast_2026.toFixed(2)}}%</b>）。<br>
-    <strong>2. 巴菲特指數與大麥克購買力平價（PPP）：</strong><b>${{selMacroName}}</b> 動態巴菲特指數為 <b>${{selMacroBuf.ratio.toFixed(1)}}%</b>（<b>${{selMacroBuf.status}}</b>），大麥克指數顯示相較美元購買力平價${{selMacroBm.usd_raw>=0?'高估':'低估'}} <b>${{Math.abs(selMacroBm.usd_raw).toFixed(1)}}%</b>；聯準會基準利率維持於 <b>${{MACRO.fred_extra.fedfunds}}%</b>（廣義美元指數 <b>${{MACRO.fred_extra.dtwexbgs}}</b>）。
+    <strong>1. 所選市場最新股市與成長動能（${{selMacroName}}）：</strong>最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（單日 <b class="${{twClass(curDaily.day_chg_pct)}}">${{fmtSigned(curDaily.day_chg_pct, 2, '%')}}</b>），近期實質 GDP 成長率達 <b class="${{twClass(selMacroGdp.latest_rate)}}">${{fmtSigned(selMacroGdp.latest_rate, 2, '%')}}</b>（${{selMacroGdp.period}}，全年預測 <b>+${{selMacroGdp.forecast_2026.toFixed(2)}}%</b>）。<br>
+    <strong>2. 巴菲特指數與大麥克購買力平價（PPP）：</strong><b>${{selMacroName}}</b> 動態巴菲特指數為 <b>${{selMacroBuf.ratio.toFixed(1)}}%</b>（<b>${{selMacroBuf.status}}</b>），大麥克指數顯示相較美元購買力平價${{selMacroBm.usd_raw>=0?'高估':'低估'}} <b class="${{twClass(selMacroBm.usd_raw)}}">${{Math.abs(selMacroBm.usd_raw).toFixed(1)}}%</b>；聯準會基準利率維持於 <b>${{MACRO.fred_extra.fedfunds}}%</b>（廣義美元指數 <b>${{MACRO.fred_extra.dtwexbgs}}</b>）。
   `;
 
   document.getElementById('allCountriesTableCard').classList.remove('hidden');
@@ -1335,12 +1363,12 @@ function renderMacroView() {{
     return `<tr class="${{k===selMacroK?'highlight-tw':''}}">
       <td>${{mName}}</td>
       <td><strong>${{mClose.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td>
-      <td style="color:${{g.latest_rate>=0?'var(--success)':'var(--danger)'}}; font-weight:bold;">${{g.latest_rate>=0?'+':''}}${{g.latest_rate.toFixed(2)}}%</td>
+      <td class="${{twClass(g.latest_rate)}}">${{fmtSigned(g.latest_rate, 2, '%')}}</td>
       <td style="font-size:12px; color:var(--muted);">${{g.period}}</td>
       <td><strong>${{b.ratio.toFixed(1)}}%</strong></td>
       <td><span class="badge ${{b.badge}}">${{b.status}}</span></td>
       <td>$${{bm.dollar_price.toFixed(2)}}</td>
-      <td style="color:${{bm.usd_raw>=0?'var(--danger)':'var(--success)'}}; font-weight:bold;">${{bm.usd_raw>=0?'+':''}}${{bm.usd_raw.toFixed(1)}}% (${{bm.usd_raw>=0?'高估':'低估'}})</td>
+      <td class="${{twClass(bm.usd_raw)}}">${{fmtSigned(bm.usd_raw, 1, '%')}} (${{bm.usd_raw>=0?'高估':'低估'}})</td>
     </tr>`;
   }}).join('');
 
@@ -1380,7 +1408,7 @@ function renderMacroView() {{
         {{
           label: '巴菲特指數 (總市值/GDP %)',
           data: COUNTRY_KEYS.map(k => MACRO.buffett[k].ratio),
-          backgroundColor: COUNTRY_KEYS.map(k => MACRO.buffett[k].ratio >= 150 ? '#dc2626' : (MACRO.buffett[k].ratio >= 115 ? '#f59e0b' : '#16a34a'))
+          backgroundColor: COUNTRY_KEYS.map(k => MACRO.buffett[k].ratio >= 150 ? COLOR_UP : (MACRO.buffett[k].ratio >= 115 ? '#f59e0b' : COLOR_DOWN))
         }},
         {{
           label: '150% 歷史高估警戒線',
@@ -1403,7 +1431,7 @@ function renderMacroView() {{
       datasets: [{{
         label: '相對於美元之匯率高估(+) / 低估(-) 百分比 (%)',
         data: COUNTRY_KEYS.map(k => MACRO.big_mac[k].usd_raw),
-        backgroundColor: COUNTRY_KEYS.map(k => MACRO.big_mac[k].usd_raw >= 0 ? '#ef4444' : '#0ea5e9')
+        backgroundColor: COUNTRY_KEYS.map(k => twColor(MACRO.big_mac[k].usd_raw))
       }}]
     }},
     options: {{ responsive: true }}
@@ -1416,16 +1444,16 @@ function renderDailyLiveView() {{
   const avgBear = COUNTRY_KEYS.reduce((s, k) => s + DAILY.markets[k].bear_prob_pct, 0) / COUNTRY_KEYS.length;
 
   document.getElementById('kpiContainer').innerHTML = `
-    <div class="kpi-card"><div class="kpi-title">${{cur.name}} 最新股市收盤指數 (收盤${{cur.close_cst}})</div><div class="kpi-val">${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">開盤：${{cur.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}} | 單日：${{(cur.day_chg_pct>=0?'+':'') + cur.day_chg_pct.toFixed(2)}}%</div></div>
-    <div class="kpi-card"><div class="kpi-title">${{cur.name}} 自動推測目標點位</div><div class="kpi-val">${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">推估報酬：${{(cur.pred_ret_pct>=0?'+':'') + cur.pred_ret_pct.toFixed(2)}}%</div></div>
+    <div class="kpi-card"><div class="kpi-title">${{cur.name}} 最新股市收盤指數 (收盤${{cur.close_cst}})</div><div class="kpi-val">${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">開盤：${{cur.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}} | 單日：<span class="${{twClass(cur.day_chg_pct)}}">${{fmtSigned(cur.day_chg_pct, 2, '%')}}</span></div></div>
+    <div class="kpi-card"><div class="kpi-title">${{cur.name}} 自動推測目標點位</div><div class="kpi-val">${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">推估報酬：<span class="${{twClass(cur.pred_ret_pct)}}">${{fmtSigned(cur.pred_ret_pct, 2, '%')}}</span></div></div>
     <div class="kpi-card"><div class="kpi-title">原油 / OVX (美盤05:00收)</div><div class="kpi-val">$${{DAILY.live_wti.toFixed(2)}}</div><div class="kpi-sub">CBOE OVX 恐慌指數：${{DAILY.live_ovx.toFixed(2)}}</div></div>
-    <div class="kpi-card"><div class="kpi-title">八大市場平均熊市機率</div><div class="kpi-val" style="color:${{avgBear>=50?'var(--danger)':'var(--primary)'}}">${{avgBear.toFixed(1)}}%</div><div class="kpi-sub">${{cur.name}} 熊市機率：${{cur.bear_prob_pct.toFixed(1)}}%</div></div>
+    <div class="kpi-card"><div class="kpi-title">八大市場平均熊市機率</div><div class="kpi-val" style="color:${{avgBear>=50?COLOR_UP:COLOR_FLAT}}">${{avgBear.toFixed(1)}}%</div><div class="kpi-sub">${{cur.name}} 熊市機率：${{cur.bear_prob_pct.toFixed(1)}}%</div></div>
   `;
 
   document.getElementById('analysisTitle').innerText = `【模式三：分時段盤後自動推估】最近排程：${{DAILY.update_timestamp}}`;
   document.getElementById('analysisText').innerHTML = `
     <strong>【分時段抓取運作機制】</strong>本系統依據各地交易所實際收盤時間分批自動更新（<strong>台股 13:45、日股 14:45、歐股四國 01:15、美加與原油 05:20</strong>），確保各國數據皆為真實收盤後的第一手數值。<br>
-    <strong>【最新推論摘要】</strong><b>${{cur.name}}</b> 最新收盤 <b>${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點，模型自動推測後續目標點位為 <b>${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（預期報酬 <b>${{(cur.pred_ret_pct>=0?'+':'') + cur.pred_ret_pct.toFixed(2)}}%</b>），熊市風險機率 <b>${{cur.bear_prob_pct.toFixed(1)}}%</b>（<b>${{cur.signal}}</b>）。
+    <strong>【最新推論摘要】</strong><b>${{cur.name}}</b> 最新收盤 <b>${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點，模型自動推測後續目標點位為 <b>${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（預期報酬 <b class="${{twClass(cur.pred_ret_pct)}}">${{fmtSigned(cur.pred_ret_pct, 2, '%')}}</b>），熊市風險機率 <b>${{cur.bear_prob_pct.toFixed(1)}}%</b>（<b>${{cur.signal}}</b>）。
   `;
 
   document.getElementById('allCountriesTableCard').classList.remove('hidden');
@@ -1438,7 +1466,7 @@ function renderDailyLiveView() {{
       <td>${{m.close_cst}}</td>
       <td>${{m.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td>
       <td><strong>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td>
-      <td style="color:${{m.day_chg_pct>=0?'var(--success)':'var(--danger)'}}; font-weight:bold;">${{(m.day_chg_pct>=0?'+':'') + m.day_chg_pct.toFixed(2)}}%</td>
+      <td class="${{twClass(m.day_chg_pct)}}">${{fmtSigned(m.day_chg_pct, 2, '%')}}</td>
       <td>${{m.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td>
       <td><strong>${{m.bear_prob_pct.toFixed(1)}}%</strong></td>
       <td style="font-size:11.5px; color:var(--muted);">${{m.sync_time}}</td>
@@ -1470,7 +1498,7 @@ function renderDailyLiveView() {{
       datasets: [{{
         label: '熊市預警機率 (%)',
         data: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct),
-        backgroundColor: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct >= 50 ? '#dc2626' : '#0ea5e9')
+        backgroundColor: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct >= 50 ? COLOR_UP : '#0ea5e9')
       }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
@@ -1522,10 +1550,11 @@ function renderPredictView() {{
 
   if (currentScope === 'ALL') {{
     const focusR = data.results[selK];
+    const focusRetPct = focusR.predRet * 100;
     const avgProb = COUNTRY_KEYS.reduce((acc, k) => acc + data.results[k].bearProb, 0) / COUNTRY_KEYS.length;
     kpiDiv.innerHTML = `
-      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：${{(curDaily.day_chg_pct>=0?'+':'') + curDaily.day_chg_pct.toFixed(2)}}%</div></div>
-      <div class="kpi-card"><div class="kpi-title">${{focusR.name}} 預測目標點位</div><div class="kpi-val">${{focusR.targetIdx.toLocaleString(undefined, {{maximumFractionDigits:2}})}}</div><div class="kpi-sub">預期報酬：${{(focusR.predRet*100 >= 0 ? '+' : '') + (focusR.predRet*100).toFixed(2)}}%</div></div>
+      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：<span class="${{twClass(curDaily.day_chg_pct)}}">${{fmtSigned(curDaily.day_chg_pct, 2, '%')}}</span></div></div>
+      <div class="kpi-card"><div class="kpi-title">${{focusR.name}} 預測目標點位</div><div class="kpi-val">${{focusR.targetIdx.toLocaleString(undefined, {{maximumFractionDigits:2}})}}</div><div class="kpi-sub">預期報酬：<span class="${{twClass(focusRetPct)}}">${{fmtSigned(focusRetPct, 2, '%')}}</span></div></div>
       <div class="kpi-card"><div class="kpi-title">${{focusR.name}} 熊市預警機率</div><div class="kpi-val">${{(focusR.bearProb*100).toFixed(1)}}%</div><div class="kpi-sub"><span class="badge ${{focusR.badgeClass}}">${{focusR.signal}}</span></div></div>
       <div class="kpi-card"><div class="kpi-title">八大市場平均熊市風險</div><div class="kpi-val">${{(avgProb*100).toFixed(1)}}%</div><div class="kpi-sub">自訂情境模擬</div></div>
     `;
@@ -1537,19 +1566,21 @@ function renderPredictView() {{
     document.getElementById('tableBody').innerHTML = COUNTRY_KEYS.map(k => {{
       const r = data.results[k];
       const liveC = DAILY.markets[k].close;
-      return `<tr class="${{k===selK?'highlight-tw':''}}"><td>${{r.name}}</td><td><strong>${{liveC.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td><td>${{(r.predRet*100>=0?'+':'') + (r.predRet*100).toFixed(2)}}%</td><td>${{r.targetIdx.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td><td>${{r.lowBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}} ~ ${{r.highBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}}</td><td><strong>${{(r.bearProb*100).toFixed(1)}}%</strong></td><td><span class="badge ${{r.badgeClass}}">${{r.signal}}</span></td></tr>`;
+      const rPct = r.predRet * 100;
+      return `<tr class="${{k===selK?'highlight-tw':''}}"><td>${{r.name}}</td><td><strong>${{liveC.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td><td class="${{twClass(rPct)}}">${{fmtSigned(rPct, 2, '%')}}</td><td>${{r.targetIdx.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td><td>${{r.lowBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}} ~ ${{r.highBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}}</td><td><strong>${{(r.bearProb*100).toFixed(1)}}%</strong></td><td><span class="badge ${{r.badgeClass}}">${{r.signal}}</span></td></tr>`;
     }}).join('');
     renderSimpleCharts(COUNTRY_KEYS.map(k => data.results[k].name.split(' ')[0]), COUNTRY_KEYS.map(k => +(data.results[k].bearProb * 100).toFixed(1)), COUNTRY_KEYS.map(k => +(data.results[k].predRet * 100).toFixed(2)), "跨國熊市預警機率 (%)", "跨國預期報酬率 (%)", "bar");
   }} else {{
     const r = data.results[selK];
+    const rPct = r.predRet * 100;
     kpiDiv.innerHTML = `
-      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：${{(curDaily.day_chg_pct>=0?'+':'') + curDaily.day_chg_pct.toFixed(2)}}%</div></div>
-      <div class="kpi-card"><div class="kpi-title">預測目標點位</div><div class="kpi-val">${{r.targetIdx.toLocaleString(undefined, {{maximumFractionDigits:2}})}}</div><div class="kpi-sub">預期報酬：${{(r.predRet*100>=0?'+':'') + (r.predRet*100).toFixed(2)}}%</div></div>
+      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：<span class="${{twClass(curDaily.day_chg_pct)}}">${{fmtSigned(curDaily.day_chg_pct, 2, '%')}}</span></div></div>
+      <div class="kpi-card"><div class="kpi-title">預測目標點位</div><div class="kpi-val">${{r.targetIdx.toLocaleString(undefined, {{maximumFractionDigits:2}})}}</div><div class="kpi-sub">預期報酬：<span class="${{twClass(rPct)}}">${{fmtSigned(rPct, 2, '%')}}</span></div></div>
       <div class="kpi-card"><div class="kpi-title">技術性熊市機率</div><div class="kpi-val">${{(r.bearProb*100).toFixed(1)}}%</div><div class="kpi-sub"><span class="badge ${{r.badgeClass}}">${{r.signal}}</span></div></div>
-      <div class="kpi-card"><div class="kpi-title">波動區間</div><div class="kpi-val" style="font-size:19px;">${{r.lowBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}} ~ ${{r.highBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}}</div><div class="kpi-sub">年化報酬：${{(r.cagr*100).toFixed(2)}}% | 最大回撤：${{(r.mdd*100).toFixed(2)}}%</div></div>
+      <div class="kpi-card"><div class="kpi-title">波動區間</div><div class="kpi-val" style="font-size:19px;">${{r.lowBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}} ~ ${{r.highBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}}</div><div class="kpi-sub">年化報酬：<span class="${{twClass(r.cagr*100)}}">${{fmtSigned(r.cagr*100, 2, '%')}}</span> | 最大回撤：<span class="${{twClass(r.mdd*100)}}">${{fmtSigned(r.mdd*100, 2, '%')}}</span></div></div>
     `;
     document.getElementById('analysisTitle').innerText = `模式一：【單一市場深度預測】${{r.name}}`;
-    document.getElementById('analysisText').innerHTML = `針對 <b>${{r.name}}</b>，最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（${{curDaily.latest_date}}），模型預估報酬率 <b>${{(r.predRet*100>=0?'+':'') + (r.predRet*100).toFixed(2)}}%</b>，目標點位 <b>${{r.targetIdx.toLocaleString(undefined, {{maximumFractionDigits:2}})}}</b> 點，熊市機率 <b>${{(r.bearProb*100).toFixed(1)}}%</b>。`;
+    document.getElementById('analysisText').innerHTML = `針對 <b>${{r.name}}</b>，最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（${{curDaily.latest_date}}），模型預估報酬率 <b class="${{twClass(rPct)}}">${{fmtSigned(rPct, 2, '%')}}</b>，目標點位 <b>${{r.targetIdx.toLocaleString(undefined, {{maximumFractionDigits:2}})}}</b> 點，熊市機率 <b>${{(r.bearProb*100).toFixed(1)}}%</b>。`;
     document.getElementById('allCountriesTableCard').classList.add('hidden');
     renderSimpleCharts(HISTORY.dates.slice(-36), HISTORY.close[selK].slice(-36), HISTORY.dd12[selK].slice(-36), `${{r.name}} 近三年收盤走勢`, `${{r.name}} 近三年 12M 回撤 (%)`, "line");
   }}
@@ -1569,32 +1600,32 @@ function renderHistoryView() {{
     const focusClose = HISTORY.close[selK][idx]; const focusRet = HISTORY.ret[selK][idx];
     const bearCount = COUNTRY_KEYS.filter(k => HISTORY.dd12[k][idx] <= -20).length;
     kpiDiv.innerHTML = `
-      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：${{(curDaily.day_chg_pct>=0?'+':'') + curDaily.day_chg_pct.toFixed(2)}}%</div></div>
-      <div class="kpi-card"><div class="kpi-title">${{mName}} (${{targetDate}} 月底收盤)</div><div class="kpi-val">${{focusClose.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">該月報酬：${{(focusRet>=0?'+':'') + focusRet.toFixed(2)}}%</div></div>
+      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：<span class="${{twClass(curDaily.day_chg_pct)}}">${{fmtSigned(curDaily.day_chg_pct, 2, '%')}}</span></div></div>
+      <div class="kpi-card"><div class="kpi-title">${{mName}} (${{targetDate}} 月底收盤)</div><div class="kpi-val">${{focusClose.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">該月報酬：<span class="${{twClass(focusRet)}}">${{fmtSigned(focusRet, 2, '%')}}</span></div></div>
       <div class="kpi-card"><div class="kpi-title">原油波動率 / OVX (${{targetDate}})</div><div class="kpi-val">${{rvVal.toFixed(1)}}%</div><div class="kpi-sub">WTI：$${{wtiVal.toFixed(2)}} | OVX：${{ovxVal}}</div></div>
       <div class="kpi-card"><div class="kpi-title">熊市國家數 (${{targetDate}})</div><div class="kpi-val">${{bearCount}} / 8 國</div><div class="kpi-sub">12M回撤 ≤ -20%</div></div>
     `;
     document.getElementById('analysisTitle').innerText = `【歷史回溯】${{targetDate}} 全球股市狀態（焦點：${{mName}}）`;
-    document.getElementById('analysisText').innerHTML = `<b>${{mName}}</b> 最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點；回溯 <b>${{targetDate}}</b> 月底收盤為 <b>${{focusClose.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（單月 <b>${{(focusRet>=0?'+':'') + focusRet.toFixed(2)}}%</b>），當時 WTI 原油為 <b>$${{wtiVal.toFixed(2)}}</b> 美元（OVX：<b>${{ovxVal}}</b>），全球共有 <b>${{bearCount}}</b> 個市場陷入週期性技術熊市。`;
+    document.getElementById('analysisText').innerHTML = `<b>${{mName}}</b> 最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點；回溯 <b>${{targetDate}}</b> 月底收盤為 <b>${{focusClose.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（單月 <b class="${{twClass(focusRet)}}">${{fmtSigned(focusRet, 2, '%')}}</b>），當時 WTI 原油為 <b>$${{wtiVal.toFixed(2)}}</b> 美元（OVX：<b>${{ovxVal}}</b>），全球共有 <b>${{bearCount}}</b> 個市場陷入週期性技術熊市。`;
     document.getElementById('allCountriesTableCard').classList.remove('hidden');
     document.getElementById('tableTitle').innerText = `${{targetDate}} 台股與 G7 歷史實證總表`;
     document.getElementById('tableHead').innerHTML = `<tr><th>市場名稱</th><th>最新收盤指數</th><th>${{targetDate}} 收盤指數</th><th>單月報酬</th><th>12M回撤</th><th>歷史高點回撤</th><th>狀態判定</th></tr>`;
     document.getElementById('tableBody').innerHTML = COUNTRY_KEYS.map(k => {{
       const liveC = DAILY.markets[k].close;
       const cVal = HISTORY.close[k][idx]; const rVal = HISTORY.ret[k][idx]; const dd12 = HISTORY.dd12[k][idx]; const ddCum = HISTORY.dd_cum[k][idx]; const isBear = dd12 <= -20;
-      return `<tr class="${{k===selK?'highlight-tw':''}}"><td>${{MODELS.countries[k].name}}</td><td><strong>${{liveC.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td><td>${{cVal.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td><td>${{(rVal>=0?'+':'') + rVal.toFixed(2)}}%</td><td>${{dd12.toFixed(2)}}%</td><td>${{ddCum.toFixed(2)}}%</td><td><span class="badge ${{isBear?'badge-danger':'badge-success'}}">${{isBear?'技術性熊市':'非熊市區間'}}</span></td></tr>`;
+      return `<tr class="${{k===selK?'highlight-tw':''}}"><td>${{MODELS.countries[k].name}}</td><td><strong>${{liveC.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td><td>${{cVal.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td><td class="${{twClass(rVal)}}">${{fmtSigned(rVal, 2, '%')}}</td><td class="${{twClass(dd12)}}">${{fmtSigned(dd12, 2, '%')}}</td><td class="${{twClass(ddCum)}}">${{fmtSigned(ddCum, 2, '%')}}</td><td><span class="badge ${{isBear?'badge-danger':'badge-success'}}">${{isBear?'技術性熊市':'非熊市區間'}}</span></td></tr>`;
     }}).join('');
     renderSimpleCharts(COUNTRY_KEYS.map(k => MODELS.countries[k].name.split(' ')[0]), COUNTRY_KEYS.map(k => HISTORY.dd12[k][idx]), COUNTRY_KEYS.map(k => HISTORY.ret[k][idx]), `${{targetDate}} 12M 回撤 (%)`, `${{targetDate}} 單月報酬 (%)`, "bar");
   }} else {{
     const cVal = HISTORY.close[selK][idx]; const rVal = HISTORY.ret[selK][idx]; const dd12 = HISTORY.dd12[selK][idx]; const ddCum = HISTORY.dd_cum[selK][idx];
     kpiDiv.innerHTML = `
-      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：${{(curDaily.day_chg_pct>=0?'+':'') + curDaily.day_chg_pct.toFixed(2)}}%</div></div>
-      <div class="kpi-card"><div class="kpi-title">${{mName}} (${{targetDate}} 月底收盤)</div><div class="kpi-val">${{cVal.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">單月：${{(rVal>=0?'+':'') + rVal.toFixed(2)}}%</div></div>
-      <div class="kpi-card"><div class="kpi-title">12M 回撤 (${{targetDate}})</div><div class="kpi-val">${{dd12.toFixed(2)}}%</div><div class="kpi-sub">${{dd12<=-20?'週期性熊市':'正常區間'}} | 歷史高點回撤：${{ddCum.toFixed(2)}}%</div></div>
+      <div class="kpi-card"><div class="kpi-title">${{curDaily.name}} 最新股市收盤指數</div><div class="kpi-val">${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{curDaily.latest_date}} | 單日：<span class="${{twClass(curDaily.day_chg_pct)}}">${{fmtSigned(curDaily.day_chg_pct, 2, '%')}}</span></div></div>
+      <div class="kpi-card"><div class="kpi-title">${{mName}} (${{targetDate}} 月底收盤)</div><div class="kpi-val">${{cVal.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">單月：<span class="${{twClass(rVal)}}">${{fmtSigned(rVal, 2, '%')}}</span></div></div>
+      <div class="kpi-card"><div class="kpi-title">12M 回撤 (${{targetDate}})</div><div class="kpi-val" style="color:${{twColor(dd12)}}">${{fmtSigned(dd12, 2, '%')}}</div><div class="kpi-sub">${{dd12<=-20?'週期性熊市':'正常區間'}} | 歷史高點回撤：<span class="${{twClass(ddCum)}}">${{fmtSigned(ddCum, 2, '%')}}</span></div></div>
       <div class="kpi-card"><div class="kpi-title">同期油價 (${{targetDate}})</div><div class="kpi-val">$${{wtiVal.toFixed(2)}}</div><div class="kpi-sub">OVX：${{ovxVal}}</div></div>
     `;
     document.getElementById('analysisTitle').innerText = `【單一市場歷史回溯】${{mName}} (${{targetDate}})`;
-    document.getElementById('analysisText').innerHTML = `<b>${{mName}}</b> 最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（${{curDaily.latest_date}}）；於 <b>${{targetDate}}</b> 月底收盤 <b>${{cVal.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點，單月報酬 <b>${{(rVal>=0?'+':'') + rVal.toFixed(2)}}%</b>。`;
+    document.getElementById('analysisText').innerHTML = `<b>${{mName}}</b> 最新股市收盤指數為 <b>${{curDaily.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（${{curDaily.latest_date}}）；於 <b>${{targetDate}}</b> 月底收盤 <b>${{cVal.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點，單月報酬 <b class="${{twClass(rVal)}}">${{fmtSigned(rVal, 2, '%')}}</b>。`;
     document.getElementById('allCountriesTableCard').classList.add('hidden');
     const sI = Math.max(0, idx - 12); const eI = Math.min(HISTORY.dates.length, idx + 13);
     renderSimpleCharts(HISTORY.dates.slice(sI, eI), HISTORY.close[selK].slice(sI, eI), HISTORY.dd12[selK].slice(sI, eI), `${{mName}} 前後一年走勢`, `${{mName}} 前後一年回撤 (%)`, "line");
@@ -1608,12 +1639,34 @@ function renderSimpleCharts(labels, data1, data2, title1, title2, type) {{
   if (chart2Instance) chart2Instance.destroy();
   chart1Instance = new Chart(document.getElementById('chart1'), {{
     type: type,
-    data: {{ labels: labels, datasets: [{{ label: title1, data: data1, backgroundColor: type === 'bar' ? '#1b365d' : 'rgba(27,54,93,0.12)', borderColor: '#1b365d', borderWidth: 2, fill: type === 'line', tension: 0.25 }}] }},
+    data: {{
+      labels: labels,
+      datasets: [{{
+        label: title1,
+        data: data1,
+        backgroundColor: type === 'bar' ? data1.map(v => twColor(v)) : 'rgba(27,54,93,0.12)',
+        borderColor: '#1b365d',
+        borderWidth: 2,
+        fill: type === 'line',
+        tension: 0.25
+      }}]
+    }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
   chart2Instance = new Chart(document.getElementById('chart2'), {{
     type: type,
-    data: {{ labels: labels, datasets: [{{ label: title2, data: data2, backgroundColor: type === 'bar' ? data2.map(v => v >= 0 ? '#16a34a' : '#dc2626') : 'rgba(14,165,233,0.15)', borderColor: '#0ea5e9', borderWidth: 2, fill: type === 'line', tension: 0.25 }}] }},
+    data: {{
+      labels: labels,
+      datasets: [{{
+        label: title2,
+        data: data2,
+        backgroundColor: type === 'bar' ? data2.map(v => twColor(v)) : 'rgba(14,165,233,0.15)',
+        borderColor: '#0ea5e9',
+        borderWidth: 2,
+        fill: type === 'line',
+        tension: 0.25
+      }}]
+    }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
 }}
