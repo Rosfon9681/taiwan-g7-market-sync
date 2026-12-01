@@ -1,13 +1,15 @@
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
 import sys
 import urllib.request
 import warnings
-from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
 import numpy as np
-import pandas as pd
 from openpyxl.utils import get_column_letter
+import pandas as pd
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.preprocessing import StandardScaler
 import yfinance as yf
@@ -27,12 +29,12 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v13-tw-timezone"
+LAYOUT_VERSION = "2026.12.01-v14-fast-cst-sync"
 LAYOUT_CHANGELOG = [
-    "修正執行時間戳記為台灣時間（UTC+8），解決雲端 UTC 時差導致時間顯示偏早的問題",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，避免更新時間與手動排程時間出錯",
+    "手動排程預設立即推送（immediate），加速加密頁與公開頁同步更新速度",
     "修復公開版網頁 public-view.html 產出時保留完整 <script> 資料與圖表，避免空白畫面",
     "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
-    "逾 10 分鐘未確認且未取消時自動推送公開頁；背景自動排程不受影響，仍照常推送最新資料",
     "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充",
 ]
 
@@ -520,19 +522,27 @@ EXTRA_CORR_CONFIG = {
         "corr_est": 0.78,
         "favored_bull": "記憶體與半導體、電池與電動車供應鏈、大型製造",
         "favored_bear": "電信、防禦型內需與高息金融",
-        "reason_bull": "與台股同屬亞洲半導體與電子硬體供應鏈核心，記憶體與 AI 伺服器零組件需求回溫時連動性強。",
+        "reason_bull": (
+            "與台股同屬亞洲半導體與電子硬體供應鏈核心，記憶體與 AI 伺服器零組件需求回溫時連動性強。"
+        ),
         "reason_bear": "外資進出與半導體景氣循環波動大，轉弱時資金偏向防禦與內需。",
         "sector_weights_bull": [44, 18, 18, 12, 8],
         "sector_weights_bear": [15, 16, 16, 27, 26],
         "sector_share": [42, 16, 22, 12, 8],
         "core_sectors": ["科技／AI／半導體", "能源／原物料／工業"],
-        "outlook": "南韓 KOSPI 與台股、美股科技鏈高度連動，記憶體與出口動能是核心觀察指標，另須留意企業價值提升計畫推進與外資動向。",
+        "outlook": (
+            "南韓 KOSPI 與台股、美股科技鏈高度連動，記憶體與出口動能是核心觀察指標，另須留意企業價值提升計畫推進與外資動向。"
+        ),
         "strengths": "記憶體晶片與硬體製造規模大，與台美科技循環連動度高。",
         "weaknesses": "財閥權值集中、外資流向與景氣循環起伏較大。",
         "cycle_phase": "出口與科技循環連動期",
-        "cycle_profile": "半導體出口與全球科技資本支出高度相關，呈現典型景氣循環與外資敏感度高特徵。",
+        "cycle_profile": (
+            "半導體出口與全球科技資本支出高度相關，呈現典型景氣循環與外資敏感度高特徵。"
+        ),
         "cycle_future": "後續走勢緊扣全球記憶體報價、AI 伺服器需求與外資買賣超節奏。",
-        "ai_trend_note": "高頻寬記憶體（HBM）與先進製程材料為核心亮點，與台股半導體具高度互補與連動。",
+        "ai_trend_note": (
+            "高頻寬記憶體（HBM）與先進製程材料為核心亮點，與台股半導體具高度互補與連動。"
+        ),
         "ai_recommendation": "可作為科技供應鏈延伸比較標的，留意外資與記憶體報價波動。",
     },
     "India_SENSEX": {
@@ -550,7 +560,9 @@ EXTRA_CORR_CONFIG = {
         "sector_weights_bear": [14, 20, 14, 28, 24],
         "sector_share": [18, 36, 20, 18, 8],
         "core_sectors": ["金融／保險／高息", "消費／醫藥／內需"],
-        "outlook": "印度 SENSEX 以金融、IT 服務與內需工業為主，中長期成長動能受人口與內需支撐，但估值與外資資金節奏需持續追蹤。",
+        "outlook": (
+            "印度 SENSEX 以金融、IT 服務與內需工業為主，中長期成長動能受人口與內需支撐，但估值與外資資金節奏需持續追蹤。"
+        ),
         "strengths": "內需成長動能與金融板塊權重高，中長期結構成長題材明確。",
         "weaknesses": "估值相對偏高，對外資流動性與全球風險情緒敏感。",
         "cycle_phase": "內需與金融擴張期",
@@ -568,13 +580,17 @@ EXTRA_CORR_CONFIG = {
         "corr_est": 0.71,
         "favored_bull": "礦業與原物料、能源與大型銀行",
         "favored_bear": "醫療保健、必需消費與高息防禦",
-        "reason_bull": "與加拿大 TSX、英國富時 100 類似，礦業、原物料與大型銀行權重高，受惠商品與息收題材。",
+        "reason_bull": (
+            "與加拿大 TSX、英國富時 100 類似，礦業、原物料與大型銀行權重高，受惠商品與息收題材。"
+        ),
         "reason_bear": "全球商品需求放緩或利率高檔時，成長動能較溫和。",
         "sector_weights_bull": [12, 34, 32, 12, 10],
         "sector_weights_bear": [10, 22, 16, 27, 25],
         "sector_share": [8, 34, 28, 18, 12],
         "core_sectors": ["金融／保險／高息", "能源／原物料／工業"],
-        "outlook": "澳洲 ASX 200 高度集中於銀行與礦業原物料，股息率具一定支撐，適合與加股、英股及中港原物料需求連動觀察。",
+        "outlook": (
+            "澳洲 ASX 200 高度集中於銀行與礦業原物料，股息率具一定支撐，適合與加股、英股及中港原物料需求連動觀察。"
+        ),
         "strengths": "銀行與礦業龍頭穩健、股息殖利率具吸引力，商品連動度高。",
         "weaknesses": "科技權重低，成長爆發力相對溫和且受原物料價格影響大。",
         "cycle_phase": "商品與金融息收震盪期",
@@ -598,7 +614,9 @@ EXTRA_CORR_CONFIG = {
         "sector_weights_bear": [12, 20, 12, 40, 16],
         "sector_share": [10, 22, 14, 42, 12],
         "core_sectors": ["消費／醫藥／內需", "金融／保險／高息"],
-        "outlook": "瑞士 SMI 以製藥保健與全球消費龍頭為主，防禦與品質因子突出，適合與歐美市場進行防禦度對比。",
+        "outlook": (
+            "瑞士 SMI 以製藥保健與全球消費龍頭為主，防禦與品質因子突出，適合與歐美市場進行防禦度對比。"
+        ),
         "strengths": "製藥與全球品牌護城河深，防禦性與現金流品質佳。",
         "weaknesses": "成分股集中度高，科技成長權重相對較少。",
         "cycle_phase": "防禦與品質穩健期",
@@ -621,9 +639,7 @@ OFFICIAL_EXCHANGE_SOURCES = {
     "Japan_Nikkei225": [
         "https://quote.jpx.co.jp/jpxhp/main/index.aspx?F=e_real_index&qcode=101"
     ],
-    "UK_FTSE100": [
-        "https://www.londonstockexchange.com/en/indices/ftse-100"
-    ],
+    "UK_FTSE100": ["https://www.londonstockexchange.com/en/indices/ftse-100"],
     "Germany_DAX": ["https://live.deutsche-boerse.com/indices/dax"],
     "France_CAC40": [
         "https://live.euronext.com/en/product/indices/FR0003500008-XPAR"
@@ -662,12 +678,8 @@ def fetch_official_index_value(key):
       "UK_FTSE100": [
           r"FTSE\s*100[^0-9]{0,60}(1[0-9],[0-9]{3}\.[0-9]{2}|[789],[0-9]{3}\.[0-9]{2})"
       ],
-      "Germany_DAX": [
-          r"DAX[^0-9]{0,60}([123][0-9],[0-9]{3}\.[0-9]{2})"
-      ],
-      "France_CAC40": [
-          r"CAC\s*40[^0-9]{0,60}([6789],[0-9]{3}\.[0-9]{2})"
-      ],
+      "Germany_DAX": [r"DAX[^0-9]{0,60}([123][0-9],[0-9]{3}\.[0-9]{2})"],
+      "France_CAC40": [r"CAC\s*40[^0-9]{0,60}([6789],[0-9]{3}\.[0-9]{2})"],
       "Italy_FTSEMIB": [
           r"FTSE\s*MIB[^0-9]{0,60}([3456][0-9],[0-9]{3}\.[0-9]{2}|[3456][0-9]{4}\.[0-9]{2})"
       ],
@@ -709,10 +721,21 @@ extra_countries = list(EXTRA_CORR_CONFIG.keys())
 all_market_keys = countries + extra_countries
 
 target_group = sys.argv[1].upper() if len(sys.argv) > 1 else "ALL"
-tz_tw = timezone(timedelta(hours=8))
+tz_tw = ZoneInfo("Asia/Taipei")
 now_dt = datetime.now(timezone.utc)
-now_tw_dt = datetime.now(tz_tw)
-now_str = now_tw_dt.strftime("%Y-%m-%d %H:%M:%S")
+env_cst = os.environ.get("RUN_CST_TIME", "").strip()
+if env_cst:
+  now_str = env_cst
+  try:
+    now_tw_dt = datetime.strptime(env_cst, "%Y-%m-%d %H:%M:%S").replace(
+        tzinfo=tz_tw
+    )
+  except ValueError:
+    now_tw_dt = datetime.now(tz_tw)
+else:
+  now_tw_dt = datetime.now(tz_tw)
+  now_str = now_tw_dt.strftime("%Y-%m-%d %H:%M:%S")
+
 print(
     f"[{now_str} CST] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
@@ -1282,12 +1305,22 @@ for c in all_market_keys:
     vs_prev_text = f"較前一日（{prev_date} 收盤 {c_prev:,.2f}）持平（0.00%）"
 
   rec_o = (
-      daily_open_df[c].reindex(recent_60_dates).ffill().fillna(c_open).round(2).tolist()
+      daily_open_df[c]
+      .reindex(recent_60_dates)
+      .ffill()
+      .fillna(c_open)
+      .round(2)
+      .tolist()
       if (not daily_open_df.empty and c in daily_open_df.columns)
       else [round(c_open, 2)] * len(recent_60_dates)
   )
   rec_c = (
-      daily_close_df[c].reindex(recent_60_dates).ffill().fillna(c_close).round(2).tolist()
+      daily_close_df[c]
+      .reindex(recent_60_dates)
+      .ffill()
+      .fillna(c_close)
+      .round(2)
+      .tolist()
       if (not daily_close_df.empty and c in daily_close_df.columns)
       else [round(c_close, 2)] * len(recent_60_dates)
   )
