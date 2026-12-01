@@ -1,17 +1,16 @@
 {
-  "tracked_version": "2026.12.01-v14-fast-cst-sync",
-  "pending_since_epoch": 1796114603.982847,
-  "pending_since_str": "2026-12-01 16:42:59",
+  "tracked_version": "2026.12.01-v15-global-stock-lookup",
+  "pending_since_epoch": 1796117299.897709,
+  "pending_since_str": "2026-12-01 17:27:59",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 16:42:59",
+  "last_data_sync_at": "2026-12-01 17:27:59",
   "push_public_layout": false,
   "layout_status_label": "待確認中（剩餘約 10 分 0 秒未確認將自動推送）",
   "changelog": [
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，避免更新時間與手動排程時間出錯",
-    "手動排程預設立即推送（immediate），加速加密頁與公開頁同步更新速度",
-    "修復公開版網頁 public-view.html 產出時保留完整 <script> 資料與圖表，避免空白畫面",
-    "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
-    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充"
+    "新增「模式八：全球個股即時／收盤股價與基本面查詢」，支援全市場統一搜尋與分國家搜尋雙模式切換",
+    "自動判定目標市場是否處於盤中（REGULAR）：盤中顯示「盤中即時股價」，盤後顯示「最新收盤價」",
+    "同步呈現個股產業類別、公司基礎資訊、市值、EPS、本益比（PE）、股價淨值比（PB）與股息殖利率",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，避免更新時間與手動排程時間出錯"
   ]
 }
