@@ -27,12 +27,12 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v11-synced-release"
+LAYOUT_VERSION = "2026.12.01-v12-public-script-fixed"
 LAYOUT_CHANGELOG = [
+    "修復公開版網頁 public-view.html 產出時保留完整 <script> 資料與圖表，避免空白畫面",
     "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
     "逾 10 分鐘未確認且未取消時自動推送公開頁；背景自動排程不受影響，仍照常推送最新資料",
     "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充",
-    "右上方固定加大確認鍵（不擋路）與台股漲紅／跌綠顏色標準",
 ]
 
 SECTOR_LABELS = [
@@ -1534,7 +1534,7 @@ html_content = f"""<!DOCTYPE html>
 
     <div id="macroRow" class="macro-banner hidden">
       <div>
-        <strong>📊 台灣、G7 與中港總經暨估值指標庫：</strong>同步追蹤近期實質 GDP 成長率、動態巴菲特指數（總市值/GDP）與《經濟學人》大麥克指數（PPP 匯率偏差）。
+        <strong>📊 台灣、G7 與中港總經暨估值指標庫：</strong>同步追蹤十大經濟體近期實質 GDP 成長率、動態巴菲特指數（總市值/GDP）與《經濟學人》大麥克指數（PPP 匯率偏差）。
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <label style="font-weight:bold;">檢視焦點與 GDP 趨勢國家：</label>
@@ -1634,6 +1634,7 @@ html_content = f"""<!DOCTYPE html>
   </div>
 </div>
 
+<!-- RELEASE_CONTROLS_START -->
 <button type="button" id="floatingReleaseBtn" class="floating-release-btn" onclick="openReleaseModal()">
   版面確認
 </button>
@@ -1651,6 +1652,7 @@ html_content = f"""<!DOCTYPE html>
     </div>
   </div>
 </div>
+<!-- RELEASE_CONTROLS_END -->
 
 <script>
 const MODELS = {json_models};
