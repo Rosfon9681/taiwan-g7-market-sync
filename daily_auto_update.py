@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import urllib.request
 import warnings
@@ -114,6 +115,94 @@ COMMODITY_CONFIG = {
     "CBOE_OVX": {"sym": "^OVX", "group": "US"},
 }
 
+OFFICIAL_EXCHANGE_SOURCES = {
+    "Taiwan_TAIEX": [
+        "https://taiwanindex.com.tw/en/indexes/board/twse",
+    ],
+    "Japan_Nikkei225": [
+        "https://quote.jpx.co.jp/jpxhp/main/index.aspx?F=e_real_index&qcode=101",
+    ],
+    "UK_FTSE100": [
+        "https://www.londonstockexchange.com/en/indices/ftse-100",
+    ],
+    "Germany_DAX": [
+        "https://live.deutsche-boerse.com/indices/dax",
+    ],
+    "France_CAC40": [
+        "https://live.euronext.com/en/product/indices/FR0003500008-XPAR",
+    ],
+    "Italy_FTSEMIB": [
+        "https://www.borsaitaliana.it/borsa/indici/indici-in-continua/dettaglio.html?indexCode=FTSEMIB&lang=en",
+    ],
+    "US_SP500": [
+        "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
+    ],
+    "Canada_TSX": [
+        "https://www.tsx.com/en/markets/equities/indices",
+    ],
+}
+
+
+def fetch_official_index_value(key):
+  """當主要資料源數值與更新前相同或交易日未推進時，向當地官方股市／指數機構網頁搜尋最新指數。"""
+  urls = OFFICIAL_EXCHANGE_SOURCES.get(key, [])
+  headers = {
+      "User-Agent": (
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+          "AppleWebKit/537.36 (KHTML, like Gecko) "
+          "Chrome/126.0.0.0 Safari/537.36"
+      ),
+      "Accept-Language": "en-US,en;q=0.9,zh-TW;q=0.8",
+  }
+  patterns_by_key = {
+      "Taiwan_TAIEX": [
+          r"Capitalization Weighted Stock Index[^0-9]{0,60}([2345][0-9],[0-9]{3}\.[0-9]{2})",
+          r"\b([2345][0-9],[0-9]{3}\.[0-9]{2})\b",
+      ],
+      "Japan_Nikkei225": [
+          r"Nikkei\s*225[^0-9]{0,60}([34567][0-9],[0-9]{3}\.[0-9]{2})",
+          r"\b([34567][0-9],[0-9]{3}\.[0-9]{2})\b",
+      ],
+      "UK_FTSE100": [
+          r"FTSE\s*100[^0-9]{0,60}(1[0-9],[0-9]{3}\.[0-9]{2}|[789],[0-9]{3}\.[0-9]{2})",
+      ],
+      "Germany_DAX": [
+          r"DAX[^0-9]{0,60}([123][0-9],[0-9]{3}\.[0-9]{2})",
+      ],
+      "France_CAC40": [
+          r"CAC\s*40[^0-9]{0,60}([6789],[0-9]{3}\.[0-9]{2})",
+      ],
+      "Italy_FTSEMIB": [
+          r"FTSE\s*MIB[^0-9]{0,60}([3456][0-9],[0-9]{3}\.[0-9]{2}|[3456][0-9]{4}\.[0-9]{2})",
+      ],
+      "US_SP500": [
+          r"S&amp;P\s*500[^0-9]{0,60}([5678],[0-9]{3}\.[0-9]{2})",
+          r"S&P\s*500[^0-9]{0,60}([5678],[0-9]{3}\.[0-9]{2})",
+      ],
+      "Canada_TSX": [
+          r"S&amp;P/TSX[^0-9]{0,60}([234][0-9],[0-9]{3}\.[0-9]{2})",
+          r"S&P/TSX[^0-9]{0,60}([234][0-9],[0-9]{3}\.[0-9]{2})",
+      ],
+  }
+  for url in urls:
+    try:
+      req = urllib.request.Request(url, headers=headers)
+      with urllib.request.urlopen(req, timeout=10) as resp:
+        raw_html = resp.read().decode("utf-8", errors="ignore")
+      clean_text = re.sub(r"<[^>]+>", " ", raw_html)
+      clean_text = " ".join(clean_text.split())
+      for pat in patterns_by_key.get(key, []):
+        m = re.search(pat, clean_text, flags=re.IGNORECASE)
+        if m:
+          val = float(m.group(1).replace(",", ""))
+          if val > 0:
+            print(f"  [官方機構搜尋命中] {key} ({url}) -> {val}")
+            return val
+    except Exception as ex:
+      print(f"  [官方機構搜尋略過] {key} ({url})：{ex}")
+  return None
+
+
 countries = [
     "Taiwan_TAIEX",
     "US_SP500",
@@ -185,13 +274,50 @@ for key, sym in symbols_to_fetch.items():
     o_s.index = pd.to_datetime(o_s.index).strftime("%Y-%m-%d")
     c_s.index = pd.to_datetime(c_s.index).strftime("%Y-%m-%d")
 
+    old_series = (
+        daily_close_df[key].dropna()
+        if (not daily_close_df.empty and key in daily_close_df.columns)
+        else pd.Series(dtype=float)
+    )
+    prev_date = str(old_series.index[-1]) if len(old_series) > 0 else ""
+    prev_close = float(old_series.iloc[-1]) if len(old_series) > 0 else None
+
+    new_date = str(c_s.index[-1])
+    new_close = float(c_s.iloc[-1])
+    used_official = False
+
+    if (
+        key in MARKET_CONFIG
+        and prev_close is not None
+        and (abs(new_close - prev_close) < 1e-6 or new_date == prev_date)
+    ):
+      print(
+          f"偵測到 {key} 數值/日期與更新前相同 ({new_date}: {new_close})，"
+          "啟動當地官方股市機構搜尋..."
+      )
+      official_val = fetch_official_index_value(key)
+      if official_val is not None:
+        target_dt = (
+            datetime.now().strftime("%Y-%m-%d")
+            if new_date == prev_date
+            else new_date
+        )
+        c_s.loc[target_dt] = official_val
+        if target_dt not in o_s.index:
+          o_s.loc[target_dt] = official_val
+        used_official = True
+
     daily_open_df = daily_open_df.reindex(daily_open_df.index.union(o_s.index))
     daily_close_df = daily_close_df.reindex(
         daily_close_df.index.union(c_s.index)
     )
     daily_open_df.loc[o_s.index, key] = o_s
     daily_close_df.loc[c_s.index, key] = c_s
-    sync_timestamps[key] = f"{now_str} (最新日:{c_s.index[-1]})"
+
+    if used_official:
+      sync_timestamps[key] = f"{now_str} (官方機構/最新日:{c_s.index[-1]})"
+    else:
+      sync_timestamps[key] = f"{now_str} (最新日:{c_s.index[-1]})"
   except Exception as e:
     print(f"警告：抓取 {key} ({sym}) 時發生異常：{e}")
 
