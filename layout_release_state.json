@@ -1,15 +1,16 @@
 {
-  "tracked_version": "2026.12.01-v20-right-stock-drawer",
-  "pending_since_epoch": 1796135195.878133,
-  "pending_since_str": "2026-12-01 22:26:16",
+  "tracked_version": "2026.12.01-v22-restored-classic-layout",
+  "pending_since_epoch": 1796138445.66142,
+  "pending_since_str": "2026-12-01 23:20:25",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 22:26:16",
+  "last_data_sync_at": "2026-12-01 23:20:25",
   "push_public_layout": false,
   "layout_status_label": "待確認中（剩餘約 10 分 0 秒未確認將自動推送）",
   "changelog": [
-    "新增固定於螢幕右側的「個股查詢」側邊抽屜，切換任何模式皆留在右側，點擊後展開輸入股票代號或名稱查詢股價、產業類別、PE 與 EPS",
-    "台股改用證交所／櫃買中心 OpenAPI 與 FinMind 原生 CORS 直連，支援上市（.TW）、上櫃（.TWO）與全球主要市場個股查詢",
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留 build_token 版本同步與公開版推送機制"
+    "恢復原有儀表板樣式與版面配置，移除右側固定個股查詢抽屜",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留 build_token 版本同步",
+    "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
+    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充"
   ]
 }
