@@ -1,26 +1,46 @@
-import os, base64, json
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+import base64
+import json
+import os
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 # === 請設定你的專屬解密密碼（不會出現在網頁原始碼中）===
 # 優先讀取 GitHub Actions 環境變數，本機執行時使用預設密碼
 DECRYPT_PASSWORD = os.environ["DECRYPT_PWD"]
 SOURCE_HTML = "台股與G7量化預測與歷史回測互動網頁.html"
+LAYOUT_STATE_FILE = "layout_release_state.json"
 
 with open(SOURCE_HTML, "rb") as f:
-    plaintext = f.read()
+  plaintext = f.read()
+
+layout_meta = {
+    "tracked_version": "2026.12.01-v11-synced-release",
+    "user_decision": "pending",
+    "push_public_layout": False,
+    "layout_status_label": "待確認中",
+    "changelog": [],
+}
+if os.path.exists(LAYOUT_STATE_FILE):
+  try:
+    with open(LAYOUT_STATE_FILE, "r", encoding="utf-8") as lf:
+      layout_meta = json.load(lf)
+  except Exception:
+    pass
 
 salt = os.urandom(16)
 iv = os.urandom(12)
-kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=200000)
+kdf = PBKDF2HMAC(
+    algorithm=hashes.SHA256(), length=32, salt=salt, iterations=200000
+)
 key = kdf.derive(DECRYPT_PASSWORD.encode("utf-8"))
 ciphertext = AESGCM(key).encrypt(iv, plaintext, None)
 
 payload = json.dumps({
     "salt": base64.b64encode(salt).decode(),
     "iv": base64.b64encode(iv).decode(),
-    "data": base64.b64encode(ciphertext).decode()
+    "data": base64.b64encode(ciphertext).decode(),
+    "layout_meta": layout_meta,
 })
 
 gate_html = f"""<!DOCTYPE html>
@@ -103,5 +123,5 @@ gate_html = f"""<!DOCTYPE html>
 </html>"""
 
 with open("index.html", "w", encoding="utf-8") as f:
-    f.write(gate_html)
+  f.write(gate_html)
 print("AES-256 加密 index.html 生成完畢！")
