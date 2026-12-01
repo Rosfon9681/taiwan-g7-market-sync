@@ -2,7 +2,7 @@ name: 台股與 G7 分時段盤後自動更新排程
 
 concurrency:
   group: taiwan-g7-market-sync-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 on:
   schedule:
@@ -35,13 +35,13 @@ on:
           - EU
           - US
       push_mode:
-        description: '公開頁推送模式 (auto=自動判斷/無改動免等, immediate=立即推送, cancel=取消推送)'
+        description: '公開頁推送模式 (immediate=立即推送, auto=自動判斷/無改動免等, cancel=取消推送)'
         required: false
-        default: 'auto'
+        default: 'immediate'
         type: choice
         options:
-          - auto
           - immediate
+          - auto
           - cancel
 
 permissions:
@@ -51,10 +51,18 @@ jobs:
   sync-market-data:
     name: 1. 抓取最新行情並更新加密頁與 Excel
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
     outputs:
       code_changed: ${{ steps.check_changes.outputs.code_changed }}
+      run_cst_time: ${{ steps.init_time.outputs.run_cst_time }}
     steps:
+      - name: 0. 鎖定本次排程台灣時間 (UTC+8)
+        id: init_time
+        run: |
+          RUN_CST=$(TZ='Asia/Taipei' date +'%Y-%m-%d %H:%M:%S')
+          echo "本次排程台灣時間: $RUN_CST"
+          echo "run_cst_time=$RUN_CST" >> "$GITHUB_OUTPUT"
+
       - name: 1. 檢出儲存庫最新檔案
         uses: actions/checkout@v4
         with:
@@ -81,6 +89,8 @@ jobs:
           pip install --quiet yfinance pandas numpy openpyxl scikit-learn cryptography
 
       - name: 5. 判斷本次排程對應的時區群組並執行更新
+        env:
+          RUN_CST_TIME: ${{ steps.init_time.outputs.run_cst_time }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             GROUP="${{ github.event.inputs.target_group }}"
@@ -96,24 +106,27 @@ jobs:
               *)  GROUP="ALL" ;;
             esac
           fi
-          echo "執行目標區域群組: $GROUP"
+          echo "執行目標區域群組: $GROUP | 排程時間: $RUN_CST_TIME"
           python daily_auto_update.py "$GROUP"
 
       - name: 6. 讀取雲端 Secret 執行 AES-256 網頁加密打包
         env:
           DECRYPT_PWD: ${{ secrets.DECRYPT_PWD }}
+          RUN_CST_TIME: ${{ steps.init_time.outputs.run_cst_time }}
         run: |
           if [ -f "encrypt_page.py" ]; then
             python encrypt_page.py
           fi
 
       - name: 7. 自動將更新後的 Excel、加密網頁與時間戳記推送回 GitHub
+        env:
+          RUN_CST_TIME: ${{ steps.init_time.outputs.run_cst_time }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           if ! git diff --cached --quiet; then
-            git commit -m "Auto sync market data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git commit -m "Sync data & index ($RUN_CST_TIME CST)"
             git pull --rebase origin main || true
             git push origin main
           else
@@ -124,12 +137,12 @@ jobs:
     name: 2. 同步公開版網頁 (public-view.html)
     needs: sync-market-data
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - name: 1. 檢出儲存庫最新檔案
         uses: actions/checkout@v4
 
-      - name: 2. 判斷公開頁推送策略（無更新免等／立即推送／10分鐘逾時／取消推送）
+      - name: 2. 判斷公開頁推送策略（手動立即推送／無更新免等／10分鐘逾時／取消推送）
         id: release_gate
         run: |
           EVENT_NAME="${{ github.event_name }}"
@@ -137,7 +150,7 @@ jobs:
           CODE_CHANGED="${{ needs.sync-market-data.outputs.code_changed }}"
 
           if [ -z "$PUSH_MODE" ]; then
-            PUSH_MODE="auto"
+            PUSH_MODE="immediate"
           fi
 
           if [ "$PUSH_MODE" = "cancel" ]; then
@@ -146,14 +159,8 @@ jobs:
             exit 0
           fi
 
-          if [ "$PUSH_MODE" = "immediate" ]; then
-            echo "使用者選擇立即推送至公開頁，跳過等待"
-            echo "should_push=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$CODE_CHANGED" = "false" ]; then
-            echo "手動純排程且無版面/程式更新，免確認立即推送至公開頁"
+          if [ "$PUSH_MODE" = "immediate" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "手動排程或立即推送模式，跳過等待直接推送公開頁"
             echo "should_push=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -212,12 +219,14 @@ jobs:
 
       - name: 4. 自動將更新後的公開版網頁推送回 GitHub
         if: steps.release_gate.outputs.should_push == 'true'
+        env:
+          RUN_CST_TIME: ${{ needs.sync-market-data.outputs.run_cst_time }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public-view.html
           if ! git diff --cached --quiet; then
-            git commit -m "Publish public-view.html ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git commit -m "Publish public-view ($RUN_CST_TIME CST)"
             git pull --rebase origin main || true
             git push origin main
           else
