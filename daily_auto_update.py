@@ -26,7 +26,7 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-# 定義各市場代碼與所屬時區群組、總經與估值參數
+# 定義各市場代碼與所屬時區群組、總經、估值與主導產業邏輯
 MARKET_CONFIG = {
     "Taiwan_TAIEX": {
         "sym": "^TWII",
@@ -37,6 +37,18 @@ MARKET_CONFIG = {
         "bm_iso": "TWN",
         "buffett_base_pt": 23000.0,
         "buffett_base_pct": 295.0,
+        "favored_bull": "AI 伺服器、先進製程半導體與高階載板／散熱供應鏈",
+        "favored_bear": "高股息電信、防禦型食品與公用事業",
+        "reason_bull": (
+            "全球雲端資本支出與 AI 算力建置延續，台系晶圓代工與伺服器供應鏈訂單能見度高，"
+            "加上實質 GDP 成長動能強勁，資金集中於高成長科技權值股。"
+        ),
+        "reason_bear": (
+            "當大盤震盪走弱或原油與波動率升溫時，市場避險情緒升高，資金易轉向現金流穩定、"
+            "波動度較低的防禦型與高股息族群。"
+        ),
+        "sector_weights_bull": [42, 22, 16, 12, 8],
+        "sector_weights_bear": [15, 14, 18, 28, 25],
     },
     "US_SP500": {
         "sym": "^GSPC",
@@ -47,6 +59,18 @@ MARKET_CONFIG = {
         "bm_iso": "USA",
         "buffett_base_pt": 5800.0,
         "buffett_base_pct": 198.0,
+        "favored_bull": "大型科技巨頭、AI 軟體與雲端基礎設施、金融與工業",
+        "favored_bear": "必需性消費、醫療保健與公用事業",
+        "reason_bull": (
+            "企業獲利韌性與 AI 商業化變現帶動大型成長股領漲，金融與工業類股亦受惠於"
+            "穩健的內需與資本支出循環。"
+        ),
+        "reason_bear": (
+            "利率與波動率壓力升高時，高估值成長股面臨折現率修正，資金通常回流醫療保健、"
+            "必需消費與公用事業等防禦板塊。"
+        ),
+        "sector_weights_bull": [38, 20, 18, 14, 10],
+        "sector_weights_bear": [16, 15, 14, 29, 26],
     },
     "Japan_Nikkei225": {
         "sym": "^N225",
@@ -57,6 +81,18 @@ MARKET_CONFIG = {
         "bm_iso": "JPN",
         "buffett_base_pt": 38500.0,
         "buffett_base_pct": 148.0,
+        "favored_bull": "半導體設備、精密機械、商社與出口製造業",
+        "favored_bear": "內需零售、食品與鐵路公用事業",
+        "reason_bull": (
+            "日圓匯率相對偏弱與企業治理改革推動庫藏股與股東回饋，使半導體設備、機械與"
+            "綜合商社具備較強的外資與企業重整題材。"
+        ),
+        "reason_bear": (
+            "若日圓升值或全球景氣放緩，出口導向製造業承壓，市場較易轉向受惠於國內消費與"
+            "成本結構較穩定的內需防禦類股。"
+        ),
+        "sector_weights_bull": [36, 24, 17, 13, 10],
+        "sector_weights_bear": [15, 16, 15, 28, 26],
     },
     "UK_FTSE100": {
         "sym": "^FTSE",
@@ -67,6 +103,18 @@ MARKET_CONFIG = {
         "bm_iso": "GBR",
         "buffett_base_pt": 8250.0,
         "buffett_base_pct": 106.0,
+        "favored_bull": "能源巨頭、礦業與原物料、大型銀行",
+        "favored_bear": "製藥醫療、煙草與民生必需消費",
+        "reason_bull": (
+            "富時 100 權重高度集中在能源、礦業與大型金融機構，油價與大宗商品價格或"
+            "高息環境支撐時，能源與原物料類股表現相對突出。"
+        ),
+        "reason_bear": (
+            "當全球成長趨緩或油價劇烈波動時，跨國製藥與民生必需消費股因股息穩定、抗景氣"
+            "循環特性而較受青睞。"
+        ),
+        "sector_weights_bull": [24, 34, 20, 12, 10],
+        "sector_weights_bear": [12, 16, 14, 31, 27],
     },
     "Germany_DAX": {
         "sym": "^GDAXI",
@@ -77,6 +125,18 @@ MARKET_CONFIG = {
         "bm_iso": "EUZ",
         "buffett_base_pt": 19200.0,
         "buffett_base_pct": 54.0,
+        "favored_bull": "工業自動化、企業軟體、航太國防與大型金融",
+        "favored_bear": "公用事業、電信與醫療保健",
+        "reason_bull": (
+            "歐洲工業升級、國防與基礎建設支出以及企業數位化需求，使工業製造、軟體與"
+            "金融龍頭在景氣回溫階段具備較高彈性。"
+        ),
+        "reason_bear": (
+            "德國製造業對歐元區與全球外貿敏感度高，當景氣與能源成本承壓時，公用事業與"
+            "醫療保健等防禦族群相對具支撐力。"
+        ),
+        "sector_weights_bull": [30, 27, 19, 14, 10],
+        "sector_weights_bear": [14, 15, 15, 30, 26],
     },
     "France_CAC40": {
         "sym": "^FCHI",
@@ -87,6 +147,18 @@ MARKET_CONFIG = {
         "bm_iso": "EUZ",
         "buffett_base_pt": 7500.0,
         "buffett_base_pct": 102.0,
+        "favored_bull": "精品奢侈品、航太國防、電機與工業集團",
+        "favored_bear": "公用事業、水電能源與大型民生集團",
+        "reason_bull": (
+            "CAC 40 擁有全球具定價權的精品集團與航太／工業巨頭，在消費信心回升或全球"
+            "航太與國防訂單擴張時，高毛利品牌與工業類股較具優勢。"
+        ),
+        "reason_bear": (
+            "精品消費具高度景氣循環敏感度，當市場轉向保守或宏觀需求放緩時，公用事業與"
+            "防禦性現金流類股相對穩健。"
+        ),
+        "sector_weights_bull": [35, 25, 16, 14, 10],
+        "sector_weights_bear": [15, 14, 15, 30, 26],
     },
     "Canada_TSX": {
         "sym": "^GSPTSE",
@@ -97,6 +169,18 @@ MARKET_CONFIG = {
         "bm_iso": "CAN",
         "buffett_base_pt": 24500.0,
         "buffett_base_pct": 142.0,
+        "favored_bull": "能源開採、金屬礦業與大型金融銀行",
+        "favored_bear": "公用事業、電信與民生必需消費",
+        "reason_bull": (
+            "加股結構以金融、能源與原物料為主，原油與貴金屬／基本金屬行情走強時，能源與"
+            "礦業類股直接受惠，銀行股亦受惠於資本市場與信貸活動。"
+        ),
+        "reason_bear": (
+            "當大宗商品價格回檔或市場避險升溫時，高股息電信與公用事業板塊較能提供下檔"
+            "股息保護。"
+        ),
+        "sector_weights_bull": [22, 35, 21, 12, 10],
+        "sector_weights_bear": [12, 16, 15, 31, 26],
     },
     "Italy_FTSEMIB": {
         "sym": "FTSEMIB.MI",
@@ -107,6 +191,18 @@ MARKET_CONFIG = {
         "bm_iso": "EUZ",
         "buffett_base_pt": 34500.0,
         "buffett_base_pct": 39.0,
+        "favored_bull": "銀行與保險金融、能源與工業基建",
+        "favored_bear": "公用事業、電信與防禦型消費",
+        "reason_bull": (
+            "FTSE MIB 中銀行、保險與能源基建權重高，利差與股東配息回饋支撐金融股表現，"
+            "能源與基建類股亦受惠於歐洲能源轉型與投資。"
+        ),
+        "reason_bear": (
+            "金融類股對利率與景氣波動較敏感，當市場轉趨謹慎時，公用事業與防禦型類股相對"
+            "抗跌。"
+        ),
+        "sector_weights_bull": [25, 33, 20, 12, 10],
+        "sector_weights_bear": [13, 15, 14, 32, 26],
     },
 }
 
@@ -677,8 +773,14 @@ for c in countries:
   c_open = float(daily_open_df[c].dropna().iloc[-1])
   c_close = float(daily_close_df[c].dropna().iloc[-1])
   c_prev = float(daily_close_df[c].dropna().iloc[-2])
+  prev_open = float(daily_open_df[c].dropna().iloc[-2])
   c_date = daily_close_df[c].dropna().index[-1]
+  prev_date = daily_close_df[c].dropna().index[-2]
+
   day_chg = ((c_close - c_prev) / c_prev) * 100
+  day_diff_pt = c_close - c_prev
+  intraday_diff_pt = c_close - c_open
+  intraday_pct = ((c_close - c_open) / c_open) * 100
 
   pred_ret = m_info["reg_intercept"] + sum(
       m_info["reg_coef"][i] * x_live_scaled[i] for i in range(4)
@@ -692,21 +794,81 @@ for c in countries:
   if bear_prob >= 0.50 or pred_ret <= -0.015:
     sig = "偏空警戒 (熊市高風險)"
     badge = "badge-danger"
+    favored_sectors = MARKET_CONFIG[c]["favored_bear"]
+    sector_reason = MARKET_CONFIG[c]["reason_bear"]
+    sector_weights = MARKET_CONFIG[c]["sector_weights_bear"]
   elif pred_ret >= 0.008 and bear_prob < 0.30:
     sig = "多頭延續 (偏多看待)"
     badge = "badge-success"
+    favored_sectors = MARKET_CONFIG[c]["favored_bull"]
+    sector_reason = MARKET_CONFIG[c]["reason_bull"]
+    sector_weights = MARKET_CONFIG[c]["sector_weights_bull"]
   else:
     sig = "區間震盪 (中性觀望)"
     badge = "badge-warn"
+    favored_sectors = (
+        f"{MARKET_CONFIG[c]['favored_bull'].split('、')[0]} 與 "
+        f"{MARKET_CONFIG[c]['favored_bear'].split('、')[0]}"
+    )
+    sector_reason = (
+        "目前多空與波動訊號處於中性震盪區間，資金兼具成長題材與防禦配置需求，"
+        "建議採均衡配置並留意單日開收振幅與成交量能變化。"
+    )
+    sector_weights = [
+        round((a + b) / 2)
+        for a, b in zip(
+            MARKET_CONFIG[c]["sector_weights_bull"],
+            MARKET_CONFIG[c]["sector_weights_bear"],
+        )
+    ]
+
+  if intraday_diff_pt > 0:
+    intraday_trend = (
+        f"開低走高／盤中偏多（開盤 {c_open:,.2f} → 收盤 {c_close:,.2f}，"
+        f"開收變動 +{intraday_diff_pt:,.2f} 點 / +{intraday_pct:.2f}%）"
+    )
+  elif intraday_diff_pt < 0:
+    intraday_trend = (
+        f"開高走低／盤中承壓（開盤 {c_open:,.2f} → 收盤 {c_close:,.2f}，"
+        f"開收變動 {intraday_diff_pt:,.2f} 點 / {intraday_pct:.2f}%）"
+    )
+  else:
+    intraday_trend = (
+        f"開收持平（開盤 {c_open:,.2f} → 收盤 {c_close:,.2f}，變動 0.00 點）"
+    )
+
+  if day_diff_pt > 0:
+    vs_prev_text = (
+        f"較前一日（{prev_date} 收盤 {c_prev:,.2f}）上漲 "
+        f"+{day_diff_pt:,.2f} 點（+{day_chg:.2f}%）"
+    )
+  elif day_diff_pt < 0:
+    vs_prev_text = (
+        f"較前一日（{prev_date} 收盤 {c_prev:,.2f}）下跌 "
+        f"{day_diff_pt:,.2f} 點（{day_chg:.2f}%）"
+    )
+  else:
+    vs_prev_text = f"較前一日（{prev_date} 收盤 {c_prev:,.2f}）持平（0.00%）"
 
   daily_live_payload["markets"][c] = {
       "name": MARKET_CONFIG[c]["name"],
       "close_cst": MARKET_CONFIG[c]["close_cst"],
       "latest_date": c_date,
+      "prev_date": prev_date,
+      "prev_open": round(prev_open, 2),
+      "prev_close": round(c_prev, 2),
       "sync_time": sync_timestamps.get(c, now_str),
       "open": round(c_open, 2),
       "close": round(c_close, 2),
       "day_chg_pct": round(day_chg, 2),
+      "day_diff_pt": round(day_diff_pt, 2),
+      "intraday_diff_pt": round(intraday_diff_pt, 2),
+      "intraday_pct": round(intraday_pct, 2),
+      "intraday_trend": intraday_trend,
+      "vs_prev_text": vs_prev_text,
+      "favored_sectors": favored_sectors,
+      "sector_reason": sector_reason,
+      "sector_weights": sector_weights,
       "pred_ret_pct": round(pred_ret * 100, 2),
       "target_pt": round(target_pt, 2),
       "bear_prob_pct": round(bear_prob * 100, 1),
@@ -772,6 +934,7 @@ html_content = f"""<!DOCTYPE html>
   .btn-tab.active {{ background: var(--primary); color: white; border-color: var(--primary); }}
   .btn-tab.active-live {{ background: #b91c1c; color: white; border-color: #b91c1c; }}
   .btn-tab.active-macro {{ background: #6d28d9; color: white; border-color: #6d28d9; }}
+  .btn-tab.active-sector {{ background: #0369a1; color: white; border-color: #0369a1; }}
   .btn-tab.active-green {{ background: #0f766e; color: white; border-color: #0f766e; }}
   .inputs-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end; }}
   .field {{ display: flex; flex-direction: column; gap: 5px; }}
@@ -787,6 +950,11 @@ html_content = f"""<!DOCTYPE html>
   .macro-banner {{
     background: #f5f3ff; border: 1px solid #ddd6fe; border-left: 5px solid #6d28d9;
     border-radius: 8px; padding: 14px 18px; font-size: 13.5px; color: #4c1d95;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }}
+  .sector-banner {{
+    background: #f0f9ff; border: 1px solid #bae6fd; border-left: 5px solid #0284c7;
+    border-radius: 8px; padding: 14px 18px; font-size: 13.5px; color: #0c4a6e;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
   }}
   .kpi-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }}
@@ -815,8 +983,8 @@ html_content = f"""<!DOCTYPE html>
 
 <header>
   <div>
-    <h1>台股與 G7 跨國股市量化預測與總經估值儀表板</h1>
-    <div class="sub">整合分時段自動盤後更新、計量熊市預警，以及 G7 暨台灣 GDP、巴菲特指數、大麥克指數</div>
+    <h1>台股與 G7 跨國股市量化預測與總經估值自動更新儀表板</h1>
+    <div class="sub">整合分時段自動盤後更新、計量熊市預警、總經估值與當日開收／產業資金傾向分析</div>
   </div>
   <div style="text-align:right; font-size:12.5px; color:#cbd5e1;">
     最後排程執行：<strong style="color:#fff;" id="hdrUpdateTime"></strong><br>
@@ -833,6 +1001,7 @@ html_content = f"""<!DOCTYPE html>
         <button class="btn-tab" id="btnScopeAll" onclick="setScope('ALL')">模式二：所有國家 (台股 + G7)</button>
         <button class="btn-tab active-live" id="btnScopeDaily" onclick="setScope('DAILY')">模式三：每日分時段即時更新</button>
         <button class="btn-tab" id="btnScopeMacro" onclick="setScope('MACRO')">模式四：總經成長與估值指標</button>
+        <button class="btn-tab" id="btnScopeSector" onclick="setScope('SECTOR')">模式五：當日開收趨勢與產業傾向</button>
       </div>
       <div class="tab-group" id="subFuncGroup">
         <span class="tab-label">2. 分析功能：</span>
@@ -858,6 +1027,16 @@ html_content = f"""<!DOCTYPE html>
       <div style="display:flex; gap:8px; align-items:center;">
         <label style="font-weight:bold;">檢視焦點與 GDP 趨勢國家：</label>
         <select id="macroSelectCountry" onchange="handleCountryChange(this.value)" style="padding:6px 10px; border-radius:6px; border:1px solid #c4b5fd;"></select>
+      </div>
+    </div>
+
+    <div id="sectorRow" class="sector-banner hidden">
+      <div>
+        <strong>🧭 當日開收趨勢與產業傾向分析：</strong>檢視最新交易日從開盤到收盤走勢、較前一日點位與漲跌幅變動，以及目前較傾向的產業與原因。
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <label style="font-weight:bold;">檢視當日趨勢與產業國家：</label>
+        <select id="sectorSelectCountry" onchange="handleCountryChange(this.value)" style="padding:6px 10px; border-radius:6px; border:1px solid #7dd3fc;"></select>
       </div>
     </div>
 
@@ -934,9 +1113,11 @@ function handleCountryChange(countryKey) {{
   const selC = document.getElementById('selectCountry');
   const selDailyC = document.getElementById('dailySelectCountry');
   const selMacroC = document.getElementById('macroSelectCountry');
+  const selSectorC = document.getElementById('sectorSelectCountry');
   if (selC) selC.value = selectedCountryKey;
   if (selDailyC) selDailyC.value = selectedCountryKey;
   if (selMacroC) selMacroC.value = selectedCountryKey;
+  if (selSectorC) selSectorC.value = selectedCountryKey;
   refreshDashboard();
 }}
 
@@ -947,10 +1128,12 @@ function init() {{
   const selC = document.getElementById('selectCountry');
   const selDailyC = document.getElementById('dailySelectCountry');
   const selMacroC = document.getElementById('macroSelectCountry');
+  const selSectorC = document.getElementById('sectorSelectCountry');
   COUNTRY_KEYS.forEach(k => {{
     const opt1 = document.createElement('option'); opt1.value = k; opt1.innerText = MODELS.countries[k].name; selC.appendChild(opt1);
     const opt2 = document.createElement('option'); opt2.value = k; opt2.innerText = MODELS.countries[k].name; selDailyC.appendChild(opt2);
     const opt3 = document.createElement('option'); opt3.value = k; opt3.innerText = MODELS.countries[k].name; selMacroC.appendChild(opt3);
+    const opt4 = document.createElement('option'); opt4.value = k; opt4.innerText = MODELS.countries[k].name; selSectorC.appendChild(opt4);
   }});
 
   const years = [...new Set(HISTORY.dates.map(d => d.slice(0, 4)))];
@@ -974,7 +1157,7 @@ function syncMonthOptions(defaultMonth = null) {{
   const months = HISTORY.dates.filter(d => d.startsWith(y)).map(d => d.slice(5, 7));
   months.forEach(m => {{ const opt = document.createElement('option'); opt.value = m; opt.innerText = m + ' 月'; selM.appendChild(opt); }});
   if (months.includes(prevM)) selM.value = prevM;
-  if (currentScope !== 'DAILY' && currentScope !== 'MACRO') refreshDashboard();
+  if (currentScope !== 'DAILY' && currentScope !== 'MACRO' && currentScope !== 'SECTOR') refreshDashboard();
 }}
 
 function jumpDate(y, m) {{ document.getElementById('selYear').value = y; syncMonthOptions(m); }}
@@ -997,14 +1180,19 @@ function setScope(scope) {{
   document.getElementById('btnScopeAll').classList.toggle('active', scope === 'ALL');
   document.getElementById('btnScopeDaily').classList.toggle('active-live', scope === 'DAILY');
   document.getElementById('btnScopeMacro').classList.toggle('active-macro', scope === 'MACRO');
+  document.getElementById('btnScopeSector').classList.toggle('active-sector', scope === 'SECTOR');
 
   const isDaily = (scope === 'DAILY');
   const isMacro = (scope === 'MACRO');
+  const isSector = (scope === 'SECTOR');
+  const hideSubControls = isDaily || isMacro || isSector;
+
   document.getElementById('dailyLiveRow').classList.toggle('hidden', !isDaily);
   document.getElementById('macroRow').classList.toggle('hidden', !isMacro);
+  document.getElementById('sectorRow').classList.toggle('hidden', !isSector);
   document.getElementById('macroExtraChartCard').classList.toggle('hidden', !isMacro);
-  document.getElementById('subFuncGroup').classList.toggle('hidden', isDaily || isMacro);
-  document.getElementById('singleCountryRow').classList.toggle('hidden', isDaily || isMacro);
+  document.getElementById('subFuncGroup').classList.toggle('hidden', hideSubControls);
+  document.getElementById('singleCountryRow').classList.toggle('hidden', hideSubControls);
 
   const labelEl = document.getElementById('countrySelectLabel');
   if (labelEl) {{
@@ -1013,7 +1201,7 @@ function setScope(scope) {{
       : '選擇焦點顯示國家 / 指數（中間同步顯示最新股市收盤）';
   }}
 
-  if (isDaily || isMacro) {{
+  if (hideSubControls) {{
     document.getElementById('predictInputsRow').classList.add('hidden');
     document.getElementById('historyInputsRow').classList.add('hidden');
   }} else {{
@@ -1026,7 +1214,7 @@ function setFunc(func) {{
   currentFunc = func;
   document.getElementById('btnFuncPredict').classList.toggle('active-green', func === 'PREDICT');
   document.getElementById('btnFuncHistory').classList.toggle('active-green', func === 'HISTORY');
-  if (currentScope !== 'DAILY' && currentScope !== 'MACRO') {{
+  if (currentScope !== 'DAILY' && currentScope !== 'MACRO' && currentScope !== 'SECTOR') {{
     document.getElementById('predictInputsRow').classList.toggle('hidden', func !== 'PREDICT');
     document.getElementById('historyInputsRow').classList.toggle('hidden', func !== 'HISTORY');
   }}
@@ -1036,8 +1224,82 @@ function setFunc(func) {{
 function refreshDashboard() {{
   if (currentScope === 'DAILY') renderDailyLiveView();
   else if (currentScope === 'MACRO') renderMacroView();
+  else if (currentScope === 'SECTOR') renderSectorTrendView();
   else if (currentFunc === 'PREDICT') renderPredictView();
   else renderHistoryView();
+}}
+
+function renderSectorTrendView() {{
+  const selK = selectedCountryKey || 'Taiwan_TAIEX';
+  const cur = DAILY.markets[selK] || DAILY.markets['Taiwan_TAIEX'];
+  const w = cur.sector_weights || [25, 22, 18, 18, 17];
+  const labels = ['科技／成長核心', '金融／週期權值', '能源／原物料', '防禦／醫療內需', '高息／公用事業'];
+
+  document.getElementById('kpiContainer').innerHTML = `
+    <div class="kpi-card"><div class="kpi-title">${{cur.name}} 最新股市收盤指數</div><div class="kpi-val">${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">最新日：${{cur.latest_date}} | 開盤：${{cur.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div></div>
+    <div class="kpi-card"><div class="kpi-title">當日開盤至收盤變動</div><div class="kpi-val" style="color:${{cur.intraday_diff_pt>=0?'var(--success)':'var(--danger)'}}">${{(cur.intraday_diff_pt>=0?'+':'') + cur.intraday_diff_pt.toFixed(2)}}</div><div class="kpi-sub">開收振幅：${{(cur.intraday_pct>=0?'+':'') + cur.intraday_pct.toFixed(2)}}%</div></div>
+    <div class="kpi-card"><div class="kpi-title">較前一日（${{cur.prev_date}}）變動</div><div class="kpi-val" style="color:${{cur.day_diff_pt>=0?'var(--success)':'var(--danger)'}}">${{(cur.day_chg_pct>=0?'+':'') + cur.day_chg_pct.toFixed(2)}}%</div><div class="kpi-sub">點數變動：${{(cur.day_diff_pt>=0?'+':'') + cur.day_diff_pt.toFixed(2)}} 點 (前收 ${{cur.prev_close.toLocaleString(undefined, {{minimumFractionDigits:2}})}})</div></div>
+    <div class="kpi-card"><div class="kpi-title">目前較傾向產業</div><div class="kpi-val" style="font-size:16px; line-height:1.35;">${{cur.favored_sectors}}</div><div class="kpi-sub">訊號：${{cur.signal}}</div></div>
+  `;
+
+  document.getElementById('analysisTitle').innerText = `【模式五：${{cur.name}} 當日開收趨勢、昨日變動與產業傾向研判】`;
+  document.getElementById('analysisText').innerHTML = `
+    <strong>1. 當天從開盤到收盤整體趨勢：</strong><b>${{cur.intraday_trend}}</b>。<br>
+    <strong>2. 較昨天有何變動：</strong><b>${{cur.vs_prev_text}}</b>；目前油價 WTI 為 <b>$${{DAILY.live_wti.toFixed(2)}}</b>，CBOE OVX 波動率為 <b>${{DAILY.live_ovx.toFixed(2)}}</b>。<br>
+    <strong>3. 目前較傾向何種產業及原因：</strong>目前盤勢與計量模型指向「<b>${{cur.signal}}</b>」，資金較傾向 <b>${{cur.favored_sectors}}</b>。原因在於：${{cur.sector_reason}}
+  `;
+
+  document.getElementById('allCountriesTableCard').classList.remove('hidden');
+  document.getElementById('tableTitle').innerText = "八大市場當日開收變動、較昨日變動與目前傾向產業總表";
+  document.getElementById('tableHead').innerHTML = `<tr><th>市場名稱</th><th>開盤價</th><th>最新收盤價</th><th>開收變動</th><th>較昨日變動</th><th>目前較傾向產業</th></tr>`;
+  document.getElementById('tableBody').innerHTML = COUNTRY_KEYS.map(k => {{
+    const m = DAILY.markets[k];
+    return `<tr class="${{k===selK?'highlight-tw':''}}">
+      <td>${{m.name}}</td>
+      <td>${{m.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td>
+      <td><strong>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td>
+      <td style="color:${{m.intraday_diff_pt>=0?'var(--success)':'var(--danger)'}}; font-weight:bold;">${{(m.intraday_diff_pt>=0?'+':'') + m.intraday_diff_pt.toFixed(2)}} (${{(m.intraday_pct>=0?'+':'') + m.intraday_pct.toFixed(2)}}%)</td>
+      <td style="color:${{m.day_diff_pt>=0?'var(--success)':'var(--danger)'}}; font-weight:bold;">${{(m.day_diff_pt>=0?'+':'') + m.day_diff_pt.toFixed(2)}} (${{(m.day_chg_pct>=0?'+':'') + m.day_chg_pct.toFixed(2)}}%)</td>
+      <td style="text-align:left;">${{m.favored_sectors}}</td>
+    </tr>`;
+  }}).join('');
+
+  document.getElementById('chart1Title').innerText = `${{cur.name}} 開盤價 vs 收盤價 vs 昨日收盤價對照（近 30 日）`;
+  document.getElementById('chart2Title').innerText = `${{cur.name}} 目前產業資金傾向權重分布 (%)`;
+
+  if (chart1Instance) chart1Instance.destroy();
+  if (chart2Instance) chart2Instance.destroy();
+
+  const d30 = DAILY.recent_dates.slice(-30);
+  const c30 = cur.recent_close.slice(-30);
+  const o30 = cur.recent_open.slice(-30);
+  const prev30 = c30.map((v, idx) => idx === 0 ? cur.prev_close : c30[idx - 1]);
+
+  chart1Instance = new Chart(document.getElementById('chart1'), {{
+    type: 'line',
+    data: {{
+      labels: d30,
+      datasets: [
+        {{ label: '當日收盤價', data: c30, borderColor: '#1b365d', backgroundColor: 'rgba(27,54,93,0.12)', borderWidth: 2.2, fill: true, tension: 0.2 }},
+        {{ label: '當日開盤價', data: o30, borderColor: '#0ea5e9', borderWidth: 1.8, fill: false, tension: 0.2 }},
+        {{ label: '前一日收盤價', data: prev30, borderColor: '#f59e0b', borderDash: [4, 4], borderWidth: 1.5, fill: false, tension: 0.2 }}
+      ]
+    }},
+    options: {{ responsive: true }}
+  }});
+
+  chart2Instance = new Chart(document.getElementById('chart2'), {{
+    type: 'bar',
+    data: {{
+      labels: labels,
+      datasets: [{{
+        label: '傾向配置權重 (%)',
+        data: w,
+        backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed']
+      }}]
+    }},
+    options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+  }});
 }}
 
 function renderMacroView() {{
