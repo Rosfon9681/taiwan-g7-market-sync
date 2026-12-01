@@ -4,7 +4,7 @@ import re
 import sys
 import urllib.request
 import warnings
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 from openpyxl.utils import get_column_letter
@@ -27,8 +27,9 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v12-public-script-fixed"
+LAYOUT_VERSION = "2026.12.01-v13-tw-timezone"
 LAYOUT_CHANGELOG = [
+    "修正執行時間戳記為台灣時間（UTC+8），解決雲端 UTC 時差導致時間顯示偏早的問題",
     "修復公開版網頁 public-view.html 產出時保留完整 <script> 資料與圖表，避免空白畫面",
     "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
     "逾 10 分鐘未確認且未取消時自動推送公開頁；背景自動排程不受影響，仍照常推送最新資料",
@@ -708,10 +709,12 @@ extra_countries = list(EXTRA_CORR_CONFIG.keys())
 all_market_keys = countries + extra_countries
 
 target_group = sys.argv[1].upper() if len(sys.argv) > 1 else "ALL"
+tz_tw = timezone(timedelta(hours=8))
 now_dt = datetime.now(timezone.utc)
-now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+now_tw_dt = datetime.now(tz_tw)
+now_str = now_tw_dt.strftime("%Y-%m-%d %H:%M:%S")
 print(
-    f"[{now_str}] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
+    f"[{now_str} CST] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
 
 if os.path.exists(layout_state_path):
@@ -839,7 +842,7 @@ for key, sym in symbols_to_fetch.items():
       official_val = fetch_official_index_value(key)
       if official_val is not None:
         target_dt = (
-            datetime.now().strftime("%Y-%m-%d")
+            now_tw_dt.strftime("%Y-%m-%d")
             if new_date == prev_date
             else new_date
         )
@@ -2631,4 +2634,4 @@ init();
 with open(output_html, "w", encoding="utf-8") as f:
   f.write(html_content)
 
-print(f"[{datetime.now().strftime('%H:%M:%S')}] 分時段更新完成！網頁與 Excel 皆已同步。")
+print(f"[{now_str} CST] 分時段更新完成！網頁與 Excel 皆已同步。")
