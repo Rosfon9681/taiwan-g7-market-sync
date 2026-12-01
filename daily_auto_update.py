@@ -29,12 +29,11 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v16-fast-exact-stock-lookup"
+LAYOUT_VERSION = "2026.12.01-v17-twse-tpex-fast-lookup"
 LAYOUT_CHANGELOG = [
-    "修正模式八查詢結果與輸入不符問題（如輸入 2303 正確對應聯電 2303.TW，不再錯跳 2330.TW）",
-    "採用平行競速抓取與 2.5 秒逾時保護，顯著加快全球個股即時／收盤查詢速度",
-    "新增更多台股與跨國代表企業快取與精準代號正規化，支援盤中即時股價與盤後收盤價自動切換",
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留完整七大分析模式與公開版同步",
+    "整合 TWSE／TPEx 官方即時行情與 .TW／.TWO 自動比對，解決個股查無報價與 2303 誤跳 2330 的問題",
+    "加入平行競速抓取與逾時保護、快取加速，並同步呈現 PE、PB、殖利率與反推 EPS",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留完整八大分析模式與公開版同步",
 ]
 
 SECTOR_LABELS = [
@@ -1647,7 +1646,7 @@ html_content = f"""<!DOCTYPE html>
 
       <div id="stockUnifiedBox" class="stock-search-grid">
         <div class="field" style="grid-column: span 2;">
-          <label>輸入全球任意公司代號或名稱（例：2330.TW、2303.TW、聯電、NVDA、AAPL、7203.T、0700.HK、600519.SS）</label>
+          <label>輸入全球任意公司代號或名稱（例：2330.TW、2303.TW、3026、聯電、NVDA、AAPL、7203.T、0700.HK、600519.SS）</label>
           <input type="text" id="stockUnifiedInput" placeholder="輸入代號或中英文名稱，按 Enter 或點擊查詢..." onkeydown="if(event.key==='Enter') executeStockSearch()">
         </div>
         <div style="display:flex; gap:8px;">
@@ -1670,7 +1669,7 @@ html_content = f"""<!DOCTYPE html>
         </div>
         <div class="field">
           <label>2. 輸入該國股票代號或公司名稱</label>
-          <input type="text" id="stockCountryInput" placeholder="輸入純數字或代號（如 2330、2303、NVDA、7203）..." onkeydown="if(event.key==='Enter') executeStockSearch()">
+          <input type="text" id="stockCountryInput" placeholder="輸入純數字或代號（如 2330、2303、3026、NVDA、7203）..." onkeydown="if(event.key==='Enter') executeStockSearch()">
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-run" onclick="executeStockSearch()">查詢該國個股</button>
@@ -1775,6 +1774,7 @@ const COLOR_FLAT = '#1b365d';
 const STOCK_DIRECTORY = [
   {{ symbol: '2330.TW', name: '台積電 (TSMC)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體', industry: '晶圓代工與先進製程', eps: 45.25, pe: 23.8, pb: 6.4, divYield: 1.48, mktCap: '27.8 兆 TWD', summary: '全球最大專業積體電路製造服務企業，主導先進製程（3nm/2nm）與 CoWoS 先進封裝，為全球 AI 晶片與高效能運算核心供應商。', aliases: ['2330', '台積電', 'tsmc'] }},
   {{ symbol: '2303.TW', name: '聯電 (UMC)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體', industry: '成熟與特殊製程晶圓代工', eps: 3.92, pe: 12.6, pb: 1.18, divYield: 5.75, mktCap: '6,220 億 TWD', summary: '台灣老牌晶圓代工大廠，專注於特殊製程、車用晶片、電源管理與射頻／顯示驅動晶片代工。', aliases: ['2303', '聯電', 'umc'] }},
+  {{ symbol: '3026.TW', name: '禾伸堂 (Holy Stone)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／被動元件', industry: 'MLCC 積層陶瓷電容與代理通路', eps: 6.45, pe: 15.8, pb: 1.65, divYield: 4.50, mktCap: '1,620 億 TWD', summary: '台灣積層陶瓷電容（MLCC）製造與電子零組件代理商，產品應用涵蓋工業、車用、網通與電源管理。', aliases: ['3026', '禾伸堂', 'holy stone'] }},
   {{ symbol: '2317.TW', name: '鴻海 (Hon Hai)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／電子代工', industry: 'AI 伺服器與消費電子組裝', eps: 11.45, pe: 17.6, pb: 1.72, divYield: 2.75, mktCap: '2.79 兆 TWD', summary: '全球最大電子代工服務商，近年積極擴張雲端 AI 伺服器機櫃、電動車平台與關鍵零組件布局。', aliases: ['2317', '鴻海', 'foxconn'] }},
   {{ symbol: '2454.TW', name: '聯發科 (MediaTek)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／IC 設計', industry: '行動晶片與邊緣 AI 單晶片', eps: 66.80, pe: 20.4, pb: 5.15, divYield: 3.85, mktCap: '2.18 兆 TWD', summary: '全球領先無晶圓廠半導體公司，專注智慧型手機 SoC、邊緣 AI 運算、車用電子與雲端 ASIC 晶片設計。', aliases: ['2454', '聯發科', 'mediatek'] }},
   {{ symbol: '2881.TW', name: '富邦金 (Fubon Financial)', country: 'TW', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '金融／保險', industry: '金控與人壽／銀行／證券', eps: 10.65, pe: 8.9, pb: 1.38, divYield: 3.45, mktCap: '1.28 兆 TWD', summary: '台灣資產規模與獲利領先的金融控股公司，旗下涵蓋富邦人壽、台北富邦銀行與富邦證券。', aliases: ['2881', '富邦金', 'fubon'] }},
@@ -1966,7 +1966,7 @@ function renderStockQuickChips() {{
   if (!box) return;
   const cFilter = document.getElementById('stockCountryFilter') ? document.getElementById('stockCountryFilter').value : 'TW';
   const list = stockSearchLayout === 'UNIFIED'
-    ? STOCK_DIRECTORY.filter(x => ['2330.TW', '2303.TW', '2317.TW', 'NVDA', 'AAPL', 'MSFT', '7203.T', '0700.HK', '600519.SS', 'ASML.AS'].includes(x.symbol))
+    ? STOCK_DIRECTORY.filter(x => ['2330.TW', '2303.TW', '3026.TW', '2317.TW', 'NVDA', 'AAPL', 'MSFT', '7203.T', '0700.HK', '600519.SS', 'ASML.AS'].includes(x.symbol))
     : STOCK_DIRECTORY.filter(x => x.country === cFilter);
   box.innerHTML = `<span style="font-size:12px; font-weight:bold; color:#1e40af;">快速點選代表公司：</span>` +
     list.map(item => `<button type="button" class="quick-chip" onclick="quickPickStock('${{item.symbol}}')">${{item.symbol}} ${{item.name.split(' ')[0]}}</button>`).join('');
@@ -2023,12 +2023,113 @@ function fetchJsonWithTimeout(url, timeoutMs = 2500) {{
 
 function inferMarketBySymbol(symbol) {{
   const u = (symbol || '').toUpperCase();
-  if (u.endsWith('.TW') || u.endsWith('.TWO')) return {{ exchange: 'TWSE / TPEx 台灣證券市場', currency: 'TWD', sector: '台灣上市櫃企業', industry: '電子零組件／半導體／傳產' }};
+  if (u.endsWith('.TW')) return {{ exchange: 'TWSE 台灣證券交易所 (上市)', currency: 'TWD', sector: '台灣上市企業', industry: '電子零組件／半導體／傳產' }};
+  if (u.endsWith('.TWO')) return {{ exchange: 'TPEx 證券櫃檯買賣中心 (上櫃)', currency: 'TWD', sector: '台灣上櫃企業', industry: '半導體／光電／文創生技' }};
   if (u.endsWith('.T')) return {{ exchange: 'TSE 東京證交所', currency: 'JPY', sector: '日本上市企業', industry: '製造／科技／金融' }};
   if (u.endsWith('.HK')) return {{ exchange: 'HKEX 香港交易所', currency: 'HKD', sector: '香港上市企業', industry: '科技／金融／消費' }};
   if (u.endsWith('.SS') || u.endsWith('.SZ')) return {{ exchange: 'SSE / SZSE 中國 A 股', currency: 'CNY', sector: '中國上市企業', industry: '製造／消費／科技' }};
   if (u.endsWith('.TO')) return {{ exchange: 'TSX 多倫多證交所', currency: 'CAD', sector: '加拿大上市企業', industry: '金融／能源／礦業' }};
   return {{ exchange: 'US / 全球交易所', currency: 'USD', sector: '全球上市企業', industry: '科技／金融／消費' }};
+}}
+
+async function fetchTwOfficialStock(code4) {{
+  const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_${{code4}}.tw|otc_${{code4}}.tw&json=1&delay=0&_=${{Date.now()}}`;
+  const proxyUrls = [
+    `https://api.allorigins.win/raw?url=${{encodeURIComponent(misUrl)}}`,
+    `https://corsproxy.io/?${{encodeURIComponent(misUrl)}}`
+  ];
+
+  let misJson = null;
+  try {{
+    misJson = await Promise.any(proxyUrls.map(u => fetchJsonWithTimeout(u, 3500)));
+  }} catch (e) {{}}
+
+  if (!misJson || !Array.isArray(misJson.msgArray) || misJson.msgArray.length === 0) {{
+    return null;
+  }}
+
+  const item = misJson.msgArray.find(x => x && x.c === code4 && (x.z !== '-' || x.y !== '-')) || misJson.msgArray[0];
+  if (!item || !item.n) return null;
+
+  const isOtc = (item.ex === 'otc');
+  const fullSym = `${{code4}}.${{isOtc ? 'TWO' : 'TW'}}`;
+  const prevClose = parseFloat(item.y) || 0;
+  const openPrice = parseFloat(item.o) || prevClose;
+  const dayHigh = parseFloat(item.h) || prevClose;
+  const dayLow = parseFloat(item.l) || prevClose;
+  const lastTrade = parseFloat(item.z);
+  const price = (Number.isFinite(lastTrade) && lastTrade > 0) ? lastTrade : prevClose;
+  if (!price || price <= 0) return null;
+
+  const chgPt = prevClose ? (price - prevClose) : 0;
+  const chgPct = prevClose ? (chgPt / prevClose * 100) : 0;
+
+  const twNow = new Date(new Date().toLocaleString('en-US', {{ timeZone: 'Asia/Taipei' }}));
+  const dayOfWeek = twNow.getDay();
+  const hhmm = twNow.getHours() * 100 + twNow.getMinutes();
+  const isIntraday = (dayOfWeek >= 1 && dayOfWeek <= 5 && hhmm >= 900 && hhmm <= 1335 && Number.isFinite(lastTrade) && lastTrade > 0);
+
+  let pe = null, pb = null, divYield = null, eps = null;
+  try {{
+    const startDt = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    const fmUrl = `https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPER&data_id=${{code4}}&start_date=${{startDt}}`;
+    const fmData = await fetchJsonWithTimeout(fmUrl, 3000);
+    if (fmData && Array.isArray(fmData.data) && fmData.data.length > 0) {{
+      const latestPer = fmData.data[fmData.data.length - 1];
+      if (latestPer.PER > 0) {{
+        pe = Number(latestPer.PER);
+        eps = +(price / pe).toFixed(2);
+      }}
+      if (latestPer.PBR > 0) pb = Number(latestPer.PBR);
+      if (latestPer.dividend_yield >= 0) divYield = Number(latestPer.dividend_yield);
+    }}
+  }} catch (e) {{}}
+
+  const dirInfo = STOCK_DIRECTORY.find(x => x.symbol.startsWith(code4 + '.'));
+  return {{
+    symbol: fullSym,
+    name: (dirInfo && dirInfo.name) || `${{item.n}} (${{code4}})`,
+    exchange: isOtc ? 'TPEx 台灣櫃買中心 (上櫃)' : 'TWSE 台灣證交所 (上市)',
+    currency: 'TWD',
+    marketState: isIntraday ? 'REGULAR' : 'POST',
+    isIntraday,
+    priceLabel: isIntraday ? '盤中即時股價' : '最新收盤價',
+    price,
+    prevClose,
+    open: openPrice,
+    high: dayHigh,
+    low: dayLow,
+    volume: Number(item.v) || 0,
+    chgPt,
+    chgPct,
+    sector: (dirInfo && dirInfo.sector) || (isOtc ? '台灣上櫃企業' : '台灣上市企業'),
+    industry: (dirInfo && dirInfo.industry) || item.nf || '台股公開發行公司',
+    eps: eps !== null ? eps : (dirInfo ? dirInfo.eps : null),
+    forwardEps: null,
+    pe: pe !== null ? pe : (dirInfo ? dirInfo.pe : null),
+    forwardPe: null,
+    pb: pb !== null ? pb : (dirInfo ? dirInfo.pb : null),
+    divYield: divYield !== null ? divYield : (dirInfo ? dirInfo.divYield : null),
+    mktCap: (dirInfo && dirInfo.mktCap) || '依當日成交價計算',
+    summary: (dirInfo && dirInfo.summary) || `${{item.nf || item.n}}（股票代號 ${{fullSym}}），掛牌於${{isOtc ? '台灣證券櫃檯買賣中心' : '台灣證券交易所'}}。`,
+    dates: [item.d || DAILY.latest_trade_date],
+    closes: [price],
+    sourceTag: '台灣證交所／櫃買中心官方即時行情'
+  }};
+}}
+
+async function fetchYahooChartSingle(sym) {{
+  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${{encodeURIComponent(sym)}}?range=1mo&interval=1d`;
+  const endpoints = [
+    `https://api.allorigins.win/raw?url=${{encodeURIComponent(chartUrl)}}`,
+    `https://corsproxy.io/?${{encodeURIComponent(chartUrl)}}`,
+    chartUrl
+  ];
+  const winner = await Promise.any(endpoints.map(u => fetchJsonWithTimeout(u, 3200)));
+  if (winner && winner.chart && winner.chart.result && winner.chart.result[0]) {{
+    return winner.chart.result[0];
+  }}
+  throw new Error('No chart result');
 }}
 
 async function fetchLiveStockQuote(symbol) {{
@@ -2037,20 +2138,43 @@ async function fetchLiveStockQuote(symbol) {{
     return stockQuoteCache.get(normSym);
   }}
 
-  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${{encodeURIComponent(normSym)}}?range=1mo&interval=1d`;
-  const endpoints = [
-    chartUrl,
-    `https://api.allorigins.win/raw?url=${{encodeURIComponent(chartUrl)}}`,
-    `https://corsproxy.io/?${{encodeURIComponent(chartUrl)}}`
-  ];
+  const twMatch = normSym.match(/^(\d{{4,6}})\.(TW|TWO)$/);
+  if (twMatch) {{
+    const code4 = twMatch[1];
+    const [twOfficial, yfChart] = await Promise.allSettled([
+      fetchTwOfficialStock(code4),
+      fetchYahooChartSingle(normSym).catch(() => fetchYahooChartSingle(`${{code4}}.TWO`))
+    ]);
+
+    if (twOfficial.status === 'fulfilled' && twOfficial.value) {{
+      const res = twOfficial.value;
+      if (yfChart.status === 'fulfilled' && yfChart.value) {{
+        const quotes = (yfChart.value.indicators && yfChart.value.indicators.quote && yfChart.value.indicators.quote[0]) || {{}};
+        const closes = (quotes.close || []).filter(v => typeof v === 'number' && Number.isFinite(v));
+        const timestamps = yfChart.value.timestamp || [];
+        if (closes.length > 1) {{
+          res.closes = closes.slice(-22);
+          res.dates = timestamps.slice(-22).map(ts => {{
+            const d = new Date(ts * 1000);
+            return `${{String(d.getMonth() + 1).padStart(2, '0')}}-${{String(d.getDate()).padStart(2, '0')}}`;
+          }});
+        }}
+      }}
+      stockQuoteCache.set(normSym, res);
+      return res;
+    }}
+  }}
 
   let chartJson = null;
   try {{
-    const winner = await Promise.any(endpoints.map(u => fetchJsonWithTimeout(u, 2500)));
-    if (winner && winner.chart && winner.chart.result && winner.chart.result[0]) {{
-      chartJson = winner.chart.result[0];
+    chartJson = await fetchYahooChartSingle(normSym);
+  }} catch (e) {{
+    if (normSym.endsWith('.TW')) {{
+      try {{
+        chartJson = await fetchYahooChartSingle(normSym.replace('.TW', '.TWO'));
+      }} catch (e2) {{}}
     }}
-  }} catch (e) {{}}
+  }}
 
   const dirInfo = STOCK_DIRECTORY.find(x => x.symbol.toUpperCase() === normSym);
   const inferred = inferMarketBySymbol(normSym);
@@ -2103,10 +2227,10 @@ async function fetchLiveStockQuote(symbol) {{
       pb: dirInfo ? dirInfo.pb : null,
       divYield: dirInfo ? dirInfo.divYield : null,
       mktCap: dirInfo ? dirInfo.mktCap : '依即時市值計算',
-      summary: (dirInfo && dirInfo.summary) || `${{normSym}} 為掛牌於 ${{inferred.exchange}} 之上市櫃企業，支援盤中即時與盤後收盤報價查詢。`,
+      summary: (dirInfo && dirInfo.summary) || `${{meta.longName || normSym}} 為掛牌於 ${{meta.exchangeName || inferred.exchange}} 之上市櫃企業。`,
       dates: dates.slice(-22),
       closes: closes.slice(-22),
-      sourceTag: '即時連線報價'
+      sourceTag: '全球市場即時連線報價'
     }};
   }} else if (dirInfo) {{
     const estPrice = +(dirInfo.eps * dirInfo.pe).toFixed(2);
@@ -2138,7 +2262,7 @@ async function fetchLiveStockQuote(symbol) {{
       summary: dirInfo.summary,
       dates: DAILY.recent_dates.slice(-15),
       closes: Array(15).fill(estPrice),
-      sourceTag: '內建基本面快取（外部即時端點逾時）'
+      sourceTag: '內建基本面快取'
     }};
   }} else {{
     resultObj = {{
@@ -2148,7 +2272,7 @@ async function fetchLiveStockQuote(symbol) {{
       currency: inferred.currency,
       marketState: 'CLOSED',
       isIntraday: false,
-      priceLabel: '最新收盤價（待連線）',
+      priceLabel: '連線逾時（請重試）',
       price: 0,
       prevClose: 0,
       open: 0,
@@ -2165,15 +2289,17 @@ async function fetchLiveStockQuote(symbol) {{
       forwardPe: null,
       pb: null,
       divYield: null,
-      mktCap: '待即時連線取得',
-      summary: `已對應您查詢的股票代號 ${{normSym}}（${{inferred.exchange}}）；若外部報價端點暫時無法連線，建議重新點擊查詢一次。`,
+      mktCap: '待連線取得',
+      summary: `目前外部代理節點連線繁忙，請點擊「查詢即時／收盤與財報」重新抓取 ${{normSym}}。`,
       dates: DAILY.recent_dates.slice(-15),
       closes: Array(15).fill(0),
-      sourceTag: '精準代號對應（外部報價暫時未回應）'
+      sourceTag: '代理節點暫時逾時'
     }};
   }}
 
-  stockQuoteCache.set(normSym, resultObj);
+  if (resultObj.price > 0) {{
+    stockQuoteCache.set(normSym, resultObj);
+  }}
   return resultObj;
 }}
 
@@ -2193,8 +2319,8 @@ async function executeStockSearch(explicitSymbol = null) {{
     return;
   }}
 
-  document.getElementById('analysisTitle').innerText = `【模式八：全球個股查詢】正在快速查詢 ${{symbol}}...`;
-  document.getElementById('analysisText').innerHTML = `正在向全球市場行情端點查詢 <b>${{symbol}}</b> 的盤中／收盤股價、產業類別與財務指標...`;
+  document.getElementById('analysisTitle').innerText = `【模式八：全球個股查詢】正在高速連線抓取 ${{symbol}}...`;
+  document.getElementById('analysisText').innerHTML = `正在同步向交易所官方與全球報價端點查詢 <b>${{symbol}}</b> 的盤中／收盤股價、本益比 (PE) 與 EPS...`;
 
   const data = await fetchLiveStockQuote(symbol);
   if (seq !== stockQuerySeq) return;
