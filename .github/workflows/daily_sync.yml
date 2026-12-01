@@ -191,19 +191,19 @@ jobs:
           echo "已超過 10 分鐘未確認且未取消，自動放行推送至公開頁"
           echo "should_push=true" >> "$GITHUB_OUTPUT"
 
-      - name: 3. 產生最新公開版網頁 public-view.html
+      - name: 3. 產生最新公開版網頁 public-view.html（僅移除確認元件，完整保留 <script>）
         if: steps.release_gate.outputs.should_push == 'true'
         run: |
           if [ -f "台股與G7量化預測與歷史回測互動網頁.html" ]; then
-            python -c "
+            python -c '
           import re
-          with open('台股與G7量化預測與歷史回測互動網頁.html', 'r', encoding='utf-8') as f:
+          with open("台股與G7量化預測與歷史回測互動網頁.html", "r", encoding="utf-8") as f:
               html = f.read()
-          html = re.sub(r'<button type=\"button\" id=\"floatingReleaseBtn\".*?</html>', '</body>\n</html>', html, flags=re.S)
-          with open('public-view.html', 'w', encoding='utf-8') as f:
+          html = re.sub(r"<!-- RELEASE_CONTROLS_START -->.*?<!-- RELEASE_CONTROLS_END -->", "", html, flags=re.S)
+          with open("public-view.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print('已成功產出最新 public-view.html')
-          "
+          print("已成功產出完整資料的 public-view.html")
+          '
           fi
 
       - name: 4. 自動將更新後的公開版網頁推送回 GitHub
