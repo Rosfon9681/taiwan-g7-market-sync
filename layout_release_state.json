@@ -1,16 +1,16 @@
 {
-  "tracked_version": "2026.12.01-v11-synced-release",
-  "pending_since_epoch": 1796110108.602929,
-  "pending_since_str": "2026-12-01 07:28:28",
+  "tracked_version": "2026.12.01-v12-public-script-fixed",
+  "pending_since_epoch": 1796110943.857633,
+  "pending_since_str": "2026-12-01 07:42:23",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 07:28:28",
+  "last_data_sync_at": "2026-12-01 07:42:23",
   "push_public_layout": false,
   "layout_status_label": "待確認中（剩餘約 10 分 0 秒未確認將自動推送）",
   "changelog": [
+    "修復公開版網頁 public-view.html 產出時保留完整 <script> 資料與圖表，避免空白畫面",
     "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
     "逾 10 分鐘未確認且未取消時自動推送公開頁；背景自動排程不受影響，仍照常推送最新資料",
-    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充",
-    "右上方固定加大確認鍵（不擋路）與台股漲紅／跌綠顏色標準"
+    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充"
   ]
 }
