@@ -29,11 +29,12 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v20-right-stock-drawer"
+LAYOUT_VERSION = "2026.12.01-v22-restored-classic-layout"
 LAYOUT_CHANGELOG = [
-    "新增固定於螢幕右側的「個股查詢」側邊抽屜，切換任何模式皆留在右側，點擊後展開輸入股票代號或名稱查詢股價、產業類別、PE 與 EPS",
-    "台股改用證交所／櫃買中心 OpenAPI 與 FinMind 原生 CORS 直連，支援上市（.TW）、上櫃（.TWO）與全球主要市場個股查詢",
-    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留 build_token 版本同步與公開版推送機制",
+    "恢復原有儀表板樣式與版面配置，移除右側固定個股查詢抽屜",
+    "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留 build_token 版本同步",
+    "確認頁三鍵配置：確認推送至公開頁（立即推送，免等 10 分鐘）、關閉（僅關確認頁）、取消推送至公開頁",
+    "全模式擴充圖表、模式三景氣循環資料、模式五當日開收與產業傾向、模式六詳細內文與 AI 智慧對比、模式七非常駐高關聯市場擴充",
 ]
 
 SECTOR_LABELS = [
@@ -1408,7 +1409,7 @@ html_content = f"""<!DOCTYPE html>
     --danger: #dc2626; --success: #16a34a; --warning: #d97706; --border: #e2e8f0;
   }}
   * {{ box-sizing: border-box; font-family: "Microsoft JhengHei", "Segoe UI", sans-serif; }}
-  body {{ margin: 0; background: var(--bg); color: var(--text); padding-top: 12px; padding-right: 46px; }}
+  body {{ margin: 0; background: var(--bg); color: var(--text); padding-top: 12px; }}
   header {{
     background: linear-gradient(135deg, var(--primary), #0f172a);
     color: white; padding: 20px 185px 20px 32px; display: flex; justify-content: space-between; align-items: center;
@@ -1495,7 +1496,6 @@ html_content = f"""<!DOCTYPE html>
   .badge-danger {{ background: #fee2e2; color: #b91c1c; }}
   .badge-success {{ background: #dcfce7; color: #15803d; }}
   .badge-warn {{ background: #fef3c7; color: #b45309; }}
-  .badge-info {{ background: #dbeafe; color: #1d4ed8; }}
   .chg-up {{ color: var(--up) !important; font-weight: bold; }}
   .chg-down {{ color: var(--down) !important; font-weight: bold; }}
   .chg-flat {{ color: var(--text) !important; font-weight: bold; }}
@@ -1503,62 +1503,8 @@ html_content = f"""<!DOCTYPE html>
   @media (max-width: 960px) {{ .charts-two {{ grid-template-columns: 1fr; }} }}
   .hidden {{ display: none !important; }}
 
-  /* 右側固定不動的個股查詢側邊標籤與抽屜 */
-  .side-stock-rail {{
-    position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 940;
-  }}
-  .side-stock-tab {{
-    writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 3px;
-    padding: 16px 10px; border-radius: 12px 0 0 12px; border: 1px solid #93c5fd; border-right: none;
-    background: linear-gradient(180deg, #1d4ed8, #1b365d); color: #ffffff;
-    font-size: 13.5px; font-weight: 800; cursor: pointer;
-    box-shadow: -4px 4px 16px rgba(15, 23, 42, 0.25);
-  }}
-  .side-stock-tab:hover {{ background: linear-gradient(180deg, #2563eb, #1e3a8a); }}
-  .side-stock-drawer {{
-    position: fixed; right: 0; top: 68px; bottom: 16px; width: 390px; max-width: calc(100vw - 48px);
-    z-index: 960; background: #ffffff; border: 1px solid #cbd5e1; border-right: none;
-    border-radius: 14px 0 0 14px; box-shadow: -10px 8px 32px rgba(15, 23, 42, 0.25);
-    display: flex; flex-direction: column; overflow: hidden;
-  }}
-  .side-stock-header {{
-    background: linear-gradient(135deg, #1b365d, #1d4ed8); color: #ffffff;
-    padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
-  }}
-  .side-stock-header h3 {{ margin: 0; font-size: 15.5px; }}
-  .side-stock-close {{
-    background: rgba(255,255,255,0.18); border: none; color: #ffffff;
-    border-radius: 6px; padding: 5px 10px; font-weight: bold; cursor: pointer;
-  }}
-  .side-stock-body {{
-    padding: 14px 16px; overflow-y: auto; flex: 1; font-size: 13px;
-  }}
-  .side-stock-row {{ display: flex; gap: 8px; margin-bottom: 10px; }}
-  .side-stock-row input, .side-stock-row select {{
-    padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff;
-  }}
-  .side-stock-row input {{ flex: 1; }}
-  .side-stock-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }}
-  .side-chip {{
-    padding: 4px 9px; border-radius: 999px; border: 1px solid #93c5fd;
-    background: #eff6ff; color: #1e3a8a; font-size: 11.5px; font-weight: 600; cursor: pointer;
-  }}
-  .side-result-box {{
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px;
-    line-height: 1.7;
-  }}
-  .side-price-big {{ font-size: 24px; font-weight: 800; margin: 4px 0; }}
-  .side-kv-grid {{
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
-  }}
-  .side-kv-item {{
-    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px;
-  }}
-  .side-kv-label {{ font-size: 11px; color: var(--muted); }}
-  .side-kv-val {{ font-size: 13.5px; font-weight: 700; color: var(--text); margin-top: 2px; }}
-
   .floating-release-btn {{
-    position: fixed; top: 16px; right: 56px; z-index: 950;
+    position: fixed; top: 16px; right: 20px; z-index: 950;
     padding: 10px 18px; border-radius: 10px; border: 1px solid #cbd5e1;
     background: rgba(15, 23, 42, 0.92); color: #ffffff; font-size: 13.5px;
     font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.22);
@@ -1589,7 +1535,7 @@ html_content = f"""<!DOCTYPE html>
 <header>
   <div>
     <h1>台股、G7 與中港跨國股市量化預測與總經估值自動更新儀表板</h1>
-    <div class="sub">整合分時段自動盤後更新、計量熊市預警、總經估值、景氣循環、AI 智慧對比與右側個股快查（漲紅／跌綠）</div>
+    <div class="sub">整合分時段自動盤後更新、計量熊市預警、總經估值、景氣循環、AI 智慧對比與高關聯市場擴充（漲紅／跌綠）</div>
   </div>
   <div style="text-align:right; font-size:12.5px; color:#cbd5e1;">
     最後排程執行：<strong style="color:#fff;" id="hdrUpdateTime"></strong><br>
@@ -1729,48 +1675,6 @@ html_content = f"""<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 螢幕右側固定不動：點擊展開個股查詢面板 -->
-<div class="side-stock-rail" id="sideStockRail">
-  <button type="button" class="side-stock-tab" onclick="toggleSideStockDrawer(true)">
-    個股查詢
-  </button>
-</div>
-
-<aside class="side-stock-drawer hidden" id="sideStockDrawer">
-  <div class="side-stock-header">
-    <h3>📈 全球個股快查（即時／收盤）</h3>
-    <button type="button" class="side-stock-close" onclick="toggleSideStockDrawer(false)">收合</button>
-  </div>
-  <div class="side-stock-body">
-    <div class="side-stock-row">
-      <select id="sideMarketSelect" onchange="onSideMarketChange()">
-        <option value="AUTO">自動判斷市場</option>
-        <option value="TW">台股 (.TW/.TWO)</option>
-        <option value="US">美股 (US)</option>
-        <option value="JP">日股 (.T)</option>
-        <option value="HK">港股 (.HK)</option>
-        <option value="CN">陸股 (.SS/.SZ)</option>
-      </select>
-      <input type="text" id="sideStockInput" placeholder="輸入代號或名稱（如 2330、3711、NVDA）" onkeydown="if(event.key==='Enter') runSideStockQuery()">
-      <button type="button" class="btn-run" style="padding:8px 12px;" onclick="runSideStockQuery()">查詢</button>
-    </div>
-
-    <div class="side-stock-chips">
-      <button type="button" class="side-chip" onclick="quickSideQuery('2330.TW')">2330 台積電</button>
-      <button type="button" class="side-chip" onclick="quickSideQuery('3711.TW')">3711 日月光</button>
-      <button type="button" class="side-chip" onclick="quickSideQuery('3026.TW')">3026 禾伸堂</button>
-      <button type="button" class="side-chip" onclick="quickSideQuery('NVDA')">NVDA 輝達</button>
-      <button type="button" class="side-chip" onclick="quickSideQuery('AAPL')">AAPL 蘋果</button>
-      <button type="button" class="side-chip" onclick="quickSideQuery('7203.T')">7203 豐田</button>
-      <button type="button" class="side-chip" onclick="quickSideQuery('0700.HK')">0700 騰訊</button>
-    </div>
-
-    <div class="side-result-box" id="sideStockResultBox">
-      <div style="color:var(--muted);">輸入股票代號或公司名稱後點擊「查詢」，即可檢視盤中即時／最新收盤股價、產業類別、PE 與 EPS。</div>
-    </div>
-  </div>
-</aside>
-
 <!-- RELEASE_CONTROLS_START -->
 <button type="button" id="floatingReleaseBtn" class="floating-release-btn" onclick="openReleaseModal()">
   版面確認
@@ -1804,310 +1708,15 @@ const COLOR_UP = '#dc2626';
 const COLOR_DOWN = '#16a34a';
 const COLOR_FLAT = '#1b365d';
 
-const STOCK_PRESETS = [
-  {{ symbol: '2330.TW', name: '台積電 (TSMC)', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體', industry: '晶圓代工與先進製程', eps: 45.25, pe: 23.8, pb: 6.4, divYield: 1.48, mktCap: '27.8 兆 TWD', aliases: ['2330', '台積電', 'tsmc'] }},
-  {{ symbol: '2303.TW', name: '聯電 (UMC)', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體', industry: '成熟與特殊製程晶圓代工', eps: 3.92, pe: 12.6, pb: 1.18, divYield: 5.75, mktCap: '6,220 億 TWD', aliases: ['2303', '聯電', 'umc'] }},
-  {{ symbol: '3026.TW', name: '禾伸堂 (Holy Stone)', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／被動元件', industry: 'MLCC 積層陶瓷電容與代理通路', eps: 6.45, pe: 15.8, pb: 1.65, divYield: 4.50, mktCap: '1,620 億 TWD', aliases: ['3026', '禾伸堂'] }},
-  {{ symbol: '3711.TW', name: '日月光投控 (ASE)', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／半導體封測', industry: 'IC 封裝測試與 EMS 服務', eps: 7.85, pe: 18.4, pb: 1.92, divYield: 3.60, mktCap: '6,800 億 TWD', aliases: ['3711', '日月光', '日月光投控'] }},
-  {{ symbol: '2317.TW', name: '鴻海 (Hon Hai)', exchange: 'TWSE 台灣證交所', currency: 'TWD', sector: '科技／電子代工', industry: 'AI 伺服器與消費電子組裝', eps: 11.45, pe: 17.6, pb: 1.72, divYield: 2.75, mktCap: '2.79 兆 TWD', aliases: ['2317', '鴻海'] }},
-  {{ symbol: 'NVDA', name: '輝達 (NVIDIA)', exchange: 'NASDAQ 美國納斯達克', currency: 'USD', sector: '科技／半導體', industry: 'AI 加速器 GPU 與資料中心運算', eps: 2.94, pe: 46.5, pb: 48.2, divYield: 0.03, mktCap: '3.42 兆 USD', aliases: ['nvda', 'nvidia', '輝達'] }},
-  {{ symbol: 'AAPL', name: '蘋果 (Apple)', exchange: 'NASDAQ 美國納斯達克', currency: 'USD', sector: '科技／消費電子', industry: '智慧終端硬體與數位服務生態', eps: 6.57, pe: 34.8, pb: 52.4, divYield: 0.44, mktCap: '3.48 兆 USD', aliases: ['aapl', 'apple', '蘋果'] }},
-  {{ symbol: '7203.T', name: '豐田汽車 (Toyota Motor)', exchange: 'TSE 東京證交所', currency: 'JPY', sector: '汽車製造／工業', industry: '乘用車與油電混合動力', eps: 358.0, pe: 8.2, pb: 1.05, divYield: 2.95, mktCap: '42.5 兆 JPY', aliases: ['7203', '豐田', 'toyota'] }},
-  {{ symbol: '0700.HK', name: '騰訊控股 (Tencent)', exchange: 'HKEX 香港交易所', currency: 'HKD', sector: '通訊服務／網路科技', industry: '社群平台、數位遊戲與雲端', eps: 22.40, pe: 18.2, pb: 3.85, divYield: 0.85, mktCap: '3.82 兆 HKD', aliases: ['0700', '700', '騰訊', 'tencent'] }},
-  {{ symbol: '600519.SS', name: '貴州茅台 (Moutai)', exchange: 'SSE 上海證交所', currency: 'CNY', sector: '必需消費／高端白酒', industry: '高端白酒釀造與品牌銷售', eps: 68.50, pe: 22.4, pb: 8.20, divYield: 3.25, mktCap: '1.92 兆 CNY', aliases: ['600519', '茅台', '貴州茅台'] }},
-];
-
 let currentScope = 'DAILY';
 let currentFunc = 'PREDICT';
 let selectedCountryKey = 'Taiwan_TAIEX';
 let compareSelectedKeys = ['Taiwan_TAIEX', 'China_CSI300'];
 let extraExpandedInCompare = false;
 let extraPickedKeys = ['Korea_KOSPI'];
-let sideDrawerOpen = false;
-let sideSeq = 0;
-const sideCache = new Map();
 let chart1Instance = null;
 let chart2Instance = null;
 let chart3Instance = null;
-
-function toggleSideStockDrawer(forceOpen = null) {{
-  sideDrawerOpen = (forceOpen !== null) ? forceOpen : !sideDrawerOpen;
-  document.getElementById('sideStockDrawer').classList.toggle('hidden', !sideDrawerOpen);
-  document.getElementById('sideStockRail').classList.toggle('hidden', sideDrawerOpen);
-  if (sideDrawerOpen) {{
-    const inp = document.getElementById('sideStockInput');
-    if (inp && !inp.value.trim()) inp.value = '2330.TW';
-    if (!sideCache.size) runSideStockQuery();
-  }}
-}}
-
-function onSideMarketChange() {{
-  const m = document.getElementById('sideMarketSelect').value;
-  const inp = document.getElementById('sideStockInput');
-  if (m === 'TW') inp.placeholder = '輸入台股代號（如 2330、3711、3026）';
-  else if (m === 'US') inp.placeholder = '輸入美股代號（如 NVDA、AAPL、MSFT）';
-  else if (m === 'JP') inp.placeholder = '輸入日股代號（如 7203、8035）';
-  else if (m === 'HK') inp.placeholder = '輸入港股代號（如 0700、0941）';
-  else if (m === 'CN') inp.placeholder = '輸入陸股代號（如 600519、300750）';
-  else inp.placeholder = '輸入代號或名稱（如 2330、3711、NVDA）';
-}}
-
-function quickSideQuery(sym) {{
-  document.getElementById('sideStockInput').value = sym;
-  runSideStockQuery();
-}}
-
-function resolveSideSymbol(raw, marketHint) {{
-  const q = (raw || '').trim();
-  if (!q) return '2330.TW';
-  const qLow = q.toLowerCase();
-  const preset = STOCK_PRESETS.find(x =>
-    x.symbol.toLowerCase() === qLow ||
-    x.name.toLowerCase().includes(qLow) ||
-    x.aliases.some(a => a.toLowerCase() === qLow)
-  );
-  if (preset) return preset.symbol;
-  const up = q.toUpperCase();
-  if (up.includes('.')) return up;
-  if (marketHint === 'TW' || /^\d{{4,6}}$/.test(up)) return up + '.TW';
-  if (marketHint === 'JP') return up + '.T';
-  if (marketHint === 'HK') return up.padStart(4, '0') + '.HK';
-  if (marketHint === 'CN') return up.startsWith('6') ? up + '.SS' : up + '.SZ';
-  return up;
-}}
-
-function fetchSideJson(url, ms = 2800) {{
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  return fetch(url, {{ cache: 'no-store', signal: ctrl.signal }})
-    .then(r => {{ clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); }})
-    .catch(e => {{ clearTimeout(t); throw e; }});
-}}
-
-async function fetchTwOpenApiData(code4) {{
-  const [dayAll, perAll] = await Promise.allSettled([
-    fetchSideJson('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', 3200),
-    fetchSideJson('https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL', 3200)
-  ]);
-  if (dayAll.status !== 'fulfilled' || !Array.isArray(dayAll.value)) return null;
-  const row = dayAll.value.find(r => String(r.Code || '').trim() === code4);
-  if (!row) return null;
-
-  const close = parseFloat(String(row.ClosingPrice || '').replace(/,/g, '')) || 0;
-  const open = parseFloat(String(row.OpeningPrice || '').replace(/,/g, '')) || close;
-  const high = parseFloat(String(row.HighestPrice || '').replace(/,/g, '')) || close;
-  const low = parseFloat(String(row.LowestPrice || '').replace(/,/g, '')) || close;
-  const chgPt = parseFloat(String(row.Change || '').replace(/,/g, '')) || 0;
-  const prevClose = close - chgPt;
-  const chgPct = prevClose ? (chgPt / prevClose * 100) : 0;
-
-  let pe = null, pb = null, divYield = null, eps = null;
-  if (perAll.status === 'fulfilled' && Array.isArray(perAll.value)) {{
-    const pRow = perAll.value.find(r => String(r.Code || '').trim() === code4);
-    if (pRow) {{
-      const peVal = parseFloat(String(pRow.PEratio || '').replace(/,/g, ''));
-      const pbVal = parseFloat(String(pRow.PBratio || '').replace(/,/g, ''));
-      const dyVal = parseFloat(String(pRow.DividendYield || '').replace(/,/g, ''));
-      if (Number.isFinite(peVal) && peVal > 0) {{
-        pe = peVal;
-        eps = close > 0 ? +(close / peVal).toFixed(2) : null;
-      }}
-      if (Number.isFinite(pbVal) && pbVal > 0) pb = pbVal;
-      if (Number.isFinite(dyVal) && dyVal >= 0) divYield = dyVal;
-    }}
-  }}
-
-  const preset = STOCK_PRESETS.find(x => x.symbol.startsWith(code4 + '.'));
-  const twNow = new Date(new Date().toLocaleString('en-US', {{ timeZone: 'Asia/Taipei' }}));
-  const dow = twNow.getDay();
-  const hhmm = twNow.getHours() * 100 + twNow.getMinutes();
-  const isIntraday = (dow >= 1 && dow <= 5 && hhmm >= 900 && hhmm <= 1335);
-
-  return {{
-    symbol: `${{code4}}.TW`,
-    name: (preset && preset.name) || `${{row.Name || code4}} (${{code4}})`,
-    exchange: (preset && preset.exchange) || 'TWSE 台灣證交所 (上市)',
-    currency: 'TWD',
-    isIntraday,
-    priceLabel: isIntraday ? '盤中即時股價' : '最新收盤價',
-    price: close,
-    open,
-    high,
-    low,
-    chgPt,
-    chgPct,
-    sector: (preset && preset.sector) || '台灣上市企業',
-    industry: (preset && preset.industry) || '電子／半導體／傳產',
-    mktCap: (preset && preset.mktCap) || '依當日收盤計算',
-    eps: eps !== null ? eps : (preset ? preset.eps : null),
-    pe: pe !== null ? pe : (preset ? preset.pe : null),
-    pb: pb !== null ? pb : (preset ? preset.pb : null),
-    divYield: divYield !== null ? divYield : (preset ? preset.divYield : null),
-    source: 'TWSE OpenAPI 官方行情與估值'
-  }};
-}}
-
-async function fetchSideStockDetail(sym) {{
-  const up = sym.toUpperCase();
-  if (sideCache.has(up)) return sideCache.get(up);
-
-  const twM = up.match(/^(\d{{4,6}})\.(TW|TWO)$/);
-  if (twM) {{
-    const twRes = await fetchTwOpenApiData(twM[1]).catch(() => null);
-    if (twRes && twRes.price > 0) {{
-      sideCache.set(up, twRes);
-      return twRes;
-    }}
-  }}
-
-  const preset = STOCK_PRESETS.find(x => x.symbol.toUpperCase() === up);
-  const chartUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${{encodeURIComponent(up)}}?range=5d&interval=1d`;
-  const urls = [
-    `https://api.allorigins.win/raw?url=${{encodeURIComponent(chartUrl)}}`,
-    `https://corsproxy.io/?${{encodeURIComponent(chartUrl)}}`,
-    chartUrl
-  ];
-
-  let meta = null;
-  try {{
-    const j = await Promise.any(urls.map(u => fetchSideJson(u, 2800)));
-    if (j && j.chart && j.chart.result && j.chart.result[0]) meta = j.chart.result[0].meta || null;
-  }} catch (e) {{}}
-
-  if (meta && Number(meta.regularMarketPrice) > 0) {{
-    const price = Number(meta.regularMarketPrice);
-    const prev = Number(meta.chartPreviousClose || meta.previousClose) || price;
-    const chgPt = price - prev;
-    const chgPct = prev ? (chgPt / prev * 100) : 0;
-    const isIntraday = (meta.marketState === 'REGULAR');
-    const obj = {{
-      symbol: meta.symbol || up,
-      name: (preset && preset.name) || meta.longName || meta.shortName || up,
-      exchange: (preset && preset.exchange) || meta.exchangeName || '全球交易所',
-      currency: meta.currency || (preset && preset.currency) || 'USD',
-      isIntraday,
-      priceLabel: isIntraday ? '盤中即時股價' : '最新收盤價',
-      price,
-      open: Number(meta.regularMarketOpen) || prev,
-      high: Number(meta.regularMarketDayHigh) || price,
-      low: Number(meta.regularMarketDayLow) || price,
-      chgPt,
-      chgPct,
-      sector: (preset && preset.sector) || '全球上市企業',
-      industry: (preset && preset.industry) || '一般產業',
-      mktCap: (preset && preset.mktCap) || '依即時行情計算',
-      eps: preset ? preset.eps : null,
-      pe: preset ? preset.pe : null,
-      pb: preset ? preset.pb : null,
-      divYield: preset ? preset.divYield : null,
-      source: '全球市場即時報價'
-    }};
-    sideCache.set(up, obj);
-    return obj;
-  }}
-
-  if (preset) {{
-    const est = +(preset.eps * preset.pe).toFixed(2);
-    const obj = {{
-      symbol: preset.symbol,
-      name: preset.name,
-      exchange: preset.exchange,
-      currency: preset.currency,
-      isIntraday: false,
-      priceLabel: '最新收盤價（基準快取）',
-      price: est,
-      open: est,
-      high: est,
-      low: est,
-      chgPt: 0,
-      chgPct: 0,
-      sector: preset.sector,
-      industry: preset.industry,
-      mktCap: preset.mktCap,
-      eps: preset.eps,
-      pe: preset.pe,
-      pb: preset.pb,
-      divYield: preset.divYield,
-      source: '內建代表股基本面快取'
-    }};
-    sideCache.set(up, obj);
-    return obj;
-  }}
-
-  return {{
-    symbol: up,
-    name: `個股 ${{up}}`,
-    exchange: '全球市場',
-    currency: up.endsWith('.TW') || up.endsWith('.TWO') ? 'TWD' : 'USD',
-    isIntraday: false,
-    priceLabel: '暫無即時連線（請重試）',
-    price: 0,
-    open: 0,
-    high: 0,
-    low: 0,
-    chgPt: 0,
-    chgPct: 0,
-    sector: '待確認',
-    industry: '待確認',
-    mktCap: '-',
-    eps: null,
-    pe: null,
-    pb: null,
-    divYield: null,
-    source: '連線逾時，請再按一次查詢'
-  }};
-}}
-
-async function runSideStockQuery() {{
-  const raw = document.getElementById('sideStockInput').value;
-  const mHint = document.getElementById('sideMarketSelect').value;
-  const sym = resolveSideSymbol(raw, mHint);
-  const seq = ++sideSeq;
-  const box = document.getElementById('sideStockResultBox');
-
-  if (sideCache.has(sym.toUpperCase())) {{
-    renderSideStockCard(sideCache.get(sym.toUpperCase()));
-    return;
-  }}
-
-  box.innerHTML = `<div style="color:#1d4ed8; font-weight:bold;">正在查詢 ${{sym}} 最新行情與財報...</div>`;
-  const res = await fetchSideStockDetail(sym);
-  if (seq !== sideSeq) return;
-  renderSideStockCard(res);
-}}
-
-function renderSideStockCard(d) {{
-  const box = document.getElementById('sideStockResultBox');
-  const tag = d.isIntraday
-    ? `<span class="badge badge-danger">● 盤中即時股價</span>`
-    : `<span class="badge badge-info">■ ${{d.priceLabel}}</span>`;
-  const pTxt = d.price > 0 ? `${{d.price.toLocaleString(undefined, {{minimumFractionDigits:2, maximumFractionDigits:2}})}} ${{d.currency}}` : `查無報價 (${{d.currency}})`;
-  const epsTxt = (d.eps !== null && Number.isFinite(d.eps)) ? `${{d.eps.toFixed(2)}} ${{d.currency}}` : '暫無資料';
-  const peTxt = (d.pe !== null && Number.isFinite(d.pe)) ? `${{d.pe.toFixed(2)}} 倍` : '-';
-  const pbTxt = (d.pb !== null && Number.isFinite(d.pb)) ? `${{d.pb.toFixed(2)}} 倍` : '-';
-  const dyTxt = (d.divYield !== null && Number.isFinite(d.divYield)) ? `${{d.divYield.toFixed(2)}}%` : '-';
-
-  box.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-      <strong>${{d.name}} (${{d.symbol}})</strong>
-      ${{tag}}
-    </div>
-    <div class="side-price-big" style="color:${{twColor(d.chgPt)}}">${{pTxt}}</div>
-    <div style="font-size:12px;">
-      漲跌：<span class="${{twClass(d.chgPt)}}">${{fmtSigned(d.chgPt, 2)}} (${{fmtSigned(d.chgPct, 2, '%')}})</span>
-      ｜ 開 ${{d.open.toFixed(2)}} / 高 ${{d.high.toFixed(2)}} / 低 ${{d.low.toFixed(2)}}
-    </div>
-    <div class="side-kv-grid">
-      <div class="side-kv-item"><div class="side-kv-label">產業類別</div><div class="side-kv-val">${{d.sector}}</div></div>
-      <div class="side-kv-item"><div class="side-kv-label">掛牌市場</div><div class="side-kv-val">${{d.exchange}}</div></div>
-      <div class="side-kv-item"><div class="side-kv-label">每股盈餘 (EPS)</div><div class="side-kv-val">${{epsTxt}}</div></div>
-      <div class="side-kv-item"><div class="side-kv-label">本益比 (PE)</div><div class="side-kv-val">${{peTxt}}</div></div>
-      <div class="side-kv-item"><div class="side-kv-label">股價淨值比 (PB)</div><div class="side-kv-val">${{pbTxt}}</div></div>
-      <div class="side-kv-item"><div class="side-kv-label">殖利率／市值</div><div class="side-kv-val">${{dyTxt}} · ${{d.mktCap}}</div></div>
-    </div>
-    <div style="margin-top:8px; font-size:11.5px; color:var(--muted);">細分產業：${{d.industry}}｜來源：${{d.source}}</div>
-  `;
-}}
 
 function getLayoutVer() {{
   return (DAILY.layout_meta && DAILY.layout_meta.latest_version) || 'default';
