@@ -19,12 +19,22 @@ file_g7 = os.path.join(base_dir, "Taiwan_G7_Analysis_1999_2026.xlsx")
 file_oil = os.path.join(base_dir, "分析石油波動性預測台股_G7熊市.xlsx")
 daily_excel_path = os.path.join(base_dir, "台股與G7每日開盤收盤資料庫.xlsx")
 state_json_path = os.path.join(base_dir, "market_sync_timestamps.json")
+layout_state_path = os.path.join(base_dir, "layout_release_state.json")
 output_html = os.path.join(base_dir, "台股與G7量化預測與歷史回測互動網頁.html")
 
 if not os.path.exists(file_g7) or not os.path.exists(file_oil):
   raise FileNotFoundError(
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
+
+# 版面配置版本與更新功能清單（按下確認前會先顯示此清單）
+LAYOUT_VERSION = "2026.12.01-v6-ai-cycle"
+LAYOUT_CHANGELOG = [
+    "全模式擴充圖表與視覺化分析維度（模式一至模式六皆增加圖表）",
+    "模式三新增各國景氣循環階段、景氣樣貌與未來可能趨勢解析",
+    "模式六內文擴充為詳細分析，並在下方新增「AI 智慧對比」（優劣勢、未來趨勢、推薦走向）",
+    "新增右下角固定不擋路「版面／版本確認」按鈕：先告知更新功能再確認，未確認時排程仍推送最新資料但暫緩未確認版面配置",
+]
 
 SECTOR_LABELS = [
     "科技／AI／半導體",
@@ -64,6 +74,22 @@ MARKET_CONFIG = {
         ),
         "strengths": "晶圓代工與 AI 伺服器硬體供應鏈完整、技術與良率領先。",
         "weaknesses": "單一電子權值比重高，對全球科技循環與外資進出敏感度較大。",
+        "cycle_phase": "擴張後期／科技驅動成長",
+        "cycle_profile": (
+            "出口與 AI 供應鏈拉貨動能強勁，企業獲利維持高檔，但盤面高度集中於半導體與"
+            "伺服器族群，指數波動度相對高於防禦型市場。"
+        ),
+        "cycle_future": (
+            "短期仍受惠於算力與高階晶片需求支撐，惟須留意基期墊高後的震盪加劇與外資"
+            "資金節奏調整。"
+        ),
+        "ai_trend_note": (
+            "AI 算力與先進封裝需求仍為核心主軸，中長線具技術護城河，短線則易隨美股科技"
+            "與量能出現高檔震盪。"
+        ),
+        "ai_recommendation": (
+            "偏重核心科技權值與高階供應鏈波段操作，並搭配部分高息或防禦部位控管回檔風險。"
+        ),
     },
     "US_SP500": {
         "sym": "^GSPC",
@@ -98,6 +124,22 @@ MARKET_CONFIG = {
         ),
         "strengths": "科技巨頭定價權與獲利能力強、產業涵蓋完整且流動性最佳。",
         "weaknesses": "整體估值水準相對偏高，對利率預期與大型權值股財報波動敏感。",
+        "cycle_phase": "溫和擴張／獲利韌性階段",
+        "cycle_profile": (
+            "就業與消費仍具韌性，大型科技與雲端軟體獲利貢獻顯著，金融與工業板塊受惠於"
+            "企業投資與資本市場活動。"
+        ),
+        "cycle_future": (
+            "後續走勢取決於通膨與利率路徑、企業財報廣度是否由少數巨頭擴散至中大型股，"
+            "以及估值消化速度。"
+        ),
+        "ai_trend_note": (
+            "雲端平台、AI 應用變現與企業軟體仍是全球商業模式演進核心，但高估值板塊對"
+            "利率與財報預期較敏感。"
+        ),
+        "ai_recommendation": (
+            "適合採核心配置分批布局，兼顧大型科技與金融／醫療等均衡板塊以分散單一估值風險。"
+        ),
     },
     "Japan_Nikkei225": {
         "sym": "^N225",
@@ -128,6 +170,22 @@ MARKET_CONFIG = {
         ),
         "strengths": "半導體設備與精密工業材料底蘊深厚、企業治理與股東回饋改善。",
         "weaknesses": "對日圓匯率波動與外需循環高度連動，匯率升值易壓抑出口股。",
+        "cycle_phase": "結構轉型／溫和復甦擴張",
+        "cycle_profile": (
+            "擺脫長年通縮陰霾後，薪資與企業治理改革持續推進，半導體設備與工業製造具備"
+            "全球供應鏈地位。"
+        ),
+        "cycle_future": (
+            "未來需密切留意日圓匯率變化與央行政策調整節奏，匯率回升可能帶來短線出口股"
+            "獲利了結壓力。"
+        ),
+        "ai_trend_note": (
+            "半導體前段製程設備、材料與精密自動化在 AI 供應鏈中具關鍵角色，隨全球晶圓廠"
+            "擴產維持中長期題材。"
+        ),
+        "ai_recommendation": (
+            "可作為亞太多元配置的一環，留意日圓匯率波動並以設備／治理改革題材為主。"
+        ),
     },
     "UK_FTSE100": {
         "sym": "^FTSE",
@@ -162,6 +220,21 @@ MARKET_CONFIG = {
         ),
         "strengths": "股息殖利率具吸引力，能源、礦業、金融與製藥龍頭防禦性佳。",
         "weaknesses": "缺乏大型高成長科技權值，長線資本利得爆發力相對溫和。",
+        "cycle_phase": "低速成長／防禦與配息支撐",
+        "cycle_profile": (
+            "經濟增速溫和，但指數成分股高度集中於能源、礦業、銀行與製藥等現金流穩健、股息"
+            "率較高的傳統龍頭。"
+        ),
+        "cycle_future": (
+            "未來趨勢與大宗商品價格、全球利率與跨國營收匯兌相關，較適合作為收益與防禦"
+            "配置而非高成長衝刺。"
+        ),
+        "ai_trend_note": (
+            "直接 AI 權重較低，主要透過企業營運效率、金融風控與醫藥研發輔助間接受益。"
+        ),
+        "ai_recommendation": (
+            "適合定位為低波動、重配息的防禦型資產，與高成長科技市場互補配置。"
+        ),
     },
     "Germany_DAX": {
         "sym": "^GDAXI",
@@ -192,6 +265,20 @@ MARKET_CONFIG = {
         ),
         "strengths": "工業製造、自動化與企業軟體龍頭競爭力強，估值相對合理。",
         "weaknesses": "對歐洲景氣、能源價格與全球出口需求敏感度高。",
+        "cycle_phase": "築底修復／工業與政策催化",
+        "cycle_profile": (
+            "實體製造與外貿仍受外部與能源成本牽動，但企業軟體、工業自動化與金融龍頭展現"
+            "一定韌性。"
+        ),
+        "cycle_future": (
+            "未來能否加速回升，關鍵在於歐元區內需、國防基建支出落地與全球工業訂單回溫。"
+        ),
+        "ai_trend_note": (
+            "工業 AI、智慧製造與企業軟體整合是主要方向，在製造現場應用具實質落地場景。"
+        ),
+        "ai_recommendation": (
+            "適合在估值偏低或歐洲政策催化階段分批關注工業與軟體龍頭，控制部位規模。"
+        ),
     },
     "France_CAC40": {
         "sym": "^FCHI",
@@ -222,6 +309,21 @@ MARKET_CONFIG = {
         ),
         "strengths": "精品奢侈品與航太工業品牌護城河深，高毛利龍頭集中。",
         "weaknesses": "精品與循環性消費對全球景氣放緩較敏感。",
+        "cycle_phase": "震盪整固／消費與航太分化",
+        "cycle_profile": (
+            "精品與非必需消費受全球高階消費力道起伏影響，航太與電機基建則受惠於長約訂單"
+            "支撐。"
+        ),
+        "cycle_future": (
+            "後續觀察重點為全球奢侈品需求是否重拾成長動能，以及財政與利率環境對企業投資"
+            "的影響。"
+        ),
+        "ai_trend_note": (
+            "偏重品牌數位化、供應鏈排程與工業工程應用，非純硬體算力主導市場。"
+        ),
+        "ai_recommendation": (
+            "適合搭配全球消費與工業景氣循環觀察，不宜單押單一高景氣循環品牌。"
+        ),
     },
     "Canada_TSX": {
         "sym": "^GSPTSE",
@@ -252,6 +354,21 @@ MARKET_CONFIG = {
         ),
         "strengths": "能源、礦業與大型銀行配息穩健，商品行情上行時受惠直接。",
         "weaknesses": "科技權重較低，大宗商品回檔時指數易受拖累。",
+        "cycle_phase": "商品週期連動／穩健息收",
+        "cycle_profile": (
+            "經濟與股市高度連動能源、礦業與北美金融體系，具備較佳的股息回饋與原物料抗通膨"
+            "特性。"
+        ),
+        "cycle_future": (
+            "未來走勢主要隨油價、金屬價格與北美利率／貿易政策起伏，適合在通膨或商品上行"
+            "情境發揮配置價值。"
+        ),
+        "ai_trend_note": (
+            "主要應用於資源探勘最佳化、工業營運與金融服務，純科技權重占比相對較低。"
+        ),
+        "ai_recommendation": (
+            "可作為原物料與金融息收補充部位，與科技成長型市場形成低相關搭配。"
+        ),
     },
     "Italy_FTSEMIB": {
         "sym": "FTSEMIB.MI",
@@ -282,6 +399,20 @@ MARKET_CONFIG = {
         ),
         "strengths": "金融與高息權值占比高，股東配息與估值修復題材明確。",
         "weaknesses": "金融與景氣循環股比重高，市場波動時回檔幅度較易放大。",
+        "cycle_phase": "金融與基建支撐／景氣溫和",
+        "cycle_profile": (
+            "銀行保險與能源公用事業構成指數核心，受惠於股東配息與歐洲能源轉型投資，但"
+            "整體成長彈性依賴歐元區景氣。"
+        ),
+        "cycle_future": (
+            "後續須留意歐洲央行利率調整對銀行利差的影響，以及歐元區製造與投資動能。"
+        ),
+        "ai_trend_note": (
+            "科技權重較低，以金融數位化與能源電網管理應用為主。"
+        ),
+        "ai_recommendation": (
+            "適合以高息與金融估值題材角度看待，控制單一市場曝險比例。"
+        ),
     },
     "China_CSI300": {
         "sym": "000300.SS",
@@ -316,6 +447,21 @@ MARKET_CONFIG = {
         ),
         "strengths": "內需市場規模龐大，高端製造、新能源與科技自主政策支持度高。",
         "weaknesses": "內需復甦步調與外部經貿環境仍具變數，板塊輪動快。",
+        "cycle_phase": "政策托底與結構轉型期",
+        "cycle_profile": (
+            "傳統地產與部分內需仍在調整消化，但政策支持的高端製造、科技自主與高股息金融"
+            "板塊呈現結構分化。"
+        ),
+        "cycle_future": (
+            "未來趨勢高度依賴宏觀刺激政策力度、消費信心回溫與企業盈利能否全面改善。"
+        ),
+        "ai_trend_note": (
+            "AI 算力、國產替代與智慧製造獲得高度政策關注，具備題材與政策催化，但需驗證"
+            "商業變現與獲利兌現進度。"
+        ),
+        "ai_recommendation": (
+            "建議採分批布局與政策題材波段策略，並留意內需數據與市場量能變化。"
+        ),
     },
     "HK_HSI": {
         "sym": "^HSI",
@@ -346,6 +492,21 @@ MARKET_CONFIG = {
         ),
         "strengths": "國際金融市場樞紐，大型科技與金融龍頭估值與股息具吸引力。",
         "weaknesses": "受外資流動性、利率環境與中資基本面預期影響較深，波動較高。",
+        "cycle_phase": "流動性與估值修復震盪期",
+        "cycle_profile": (
+            "兼具離岸金融、高息公用事業與大型網路科技權值，估值水準相對具彈性，但對"
+            "外資流向與利率環境敏感。"
+        ),
+        "cycle_future": (
+            "未來表現取決於南向與外資資金動能、大型科技與金融企業獲利及回購支撐力度。"
+        ),
+        "ai_trend_note": (
+            "大型網路平台與 AI 應用在港股科技權值中占重要位置，資金回流時反彈彈性大，"
+            "但波動幅度亦高。"
+        ),
+        "ai_recommendation": (
+            "適合搭配資金動能與估值水位逢回分批操作，避免在情緒過熱時追高。"
+        ),
     },
 }
 
@@ -450,6 +611,36 @@ now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 print(
     f"[{now_str}] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
+
+# 讀取版面發布狀態（資料排程永遠不受阻擋；未確認的版面更新可暫緩推送至公開版）
+if os.path.exists(layout_state_path):
+  try:
+    with open(layout_state_path, "r", encoding="utf-8") as f:
+      layout_state = json.load(f)
+  except Exception:
+    layout_state = {}
+else:
+  layout_state = {}
+
+confirmed_layout_version = layout_state.get(
+    "confirmed_version", LAYOUT_VERSION
+)
+layout_is_pending_confirm = (
+    layout_state.get("pending_version") == LAYOUT_VERSION
+    and confirmed_layout_version != LAYOUT_VERSION
+)
+if confirmed_layout_version != LAYOUT_VERSION and not layout_state.get(
+    "pending_version"
+):
+  # 首次偵測到新版面配置：標記待確認，但排程仍會更新最新資料
+  layout_state["pending_version"] = LAYOUT_VERSION
+  layout_state["detected_at"] = now_str
+  layout_is_pending_confirm = True
+
+layout_state["last_data_sync_at"] = now_str
+layout_state["changelog"] = LAYOUT_CHANGELOG
+with open(layout_state_path, "w", encoding="utf-8") as f:
+  json.dump(layout_state, f, ensure_ascii=False, indent=2)
 
 if os.path.exists(daily_excel_path):
   daily_open_df = pd.read_excel(
@@ -957,6 +1148,11 @@ for c in countries:
       "outlook": MARKET_CONFIG[c]["outlook"],
       "strengths": MARKET_CONFIG[c]["strengths"],
       "weaknesses": MARKET_CONFIG[c]["weaknesses"],
+      "cycle_phase": MARKET_CONFIG[c]["cycle_phase"],
+      "cycle_profile": MARKET_CONFIG[c]["cycle_profile"],
+      "cycle_future": MARKET_CONFIG[c]["cycle_future"],
+      "ai_trend_note": MARKET_CONFIG[c]["ai_trend_note"],
+      "ai_recommendation": MARKET_CONFIG[c]["ai_recommendation"],
       "reg_coef": reg_coef,
       "reg_intercept": reg_intercept,
       "res_std": res_std,
@@ -981,6 +1177,13 @@ daily_live_payload = {
     "live_wti": round(live_wti_val, 2),
     "live_ovx": round(live_ovx_val, 2),
     "recent_dates": recent_60_dates,
+    "layout_meta": {
+        "latest_version": LAYOUT_VERSION,
+        "confirmed_version": confirmed_layout_version,
+        "pending_confirm": layout_is_pending_confirm,
+        "changelog": LAYOUT_CHANGELOG,
+        "last_data_sync_at": now_str,
+    },
     "markets": {},
 }
 
@@ -1127,6 +1330,11 @@ for c in countries:
       "outlook": MARKET_CONFIG[c]["outlook"],
       "strengths": MARKET_CONFIG[c]["strengths"],
       "weaknesses": MARKET_CONFIG[c]["weaknesses"],
+      "cycle_phase": MARKET_CONFIG[c]["cycle_phase"],
+      "cycle_profile": MARKET_CONFIG[c]["cycle_profile"],
+      "cycle_future": MARKET_CONFIG[c]["cycle_future"],
+      "ai_trend_note": MARKET_CONFIG[c]["ai_trend_note"],
+      "ai_recommendation": MARKET_CONFIG[c]["ai_recommendation"],
       "pred_ret_pct": round(pred_ret * 100, 2),
       "target_pt": round(target_pt, 2),
       "bear_prob_pct": round(bear_prob * 100, 1),
@@ -1174,7 +1382,7 @@ html_content = f"""<!DOCTYPE html>
     --danger: #dc2626; --success: #16a34a; --warning: #d97706; --border: #e2e8f0;
   }}
   * {{ box-sizing: border-box; font-family: "Microsoft JhengHei", "Segoe UI", sans-serif; }}
-  body {{ margin: 0; background: var(--bg); color: var(--text); }}
+  body {{ margin: 0; background: var(--bg); color: var(--text); padding-bottom: 56px; }}
   header {{
     background: linear-gradient(135deg, var(--primary), #0f172a);
     color: white; padding: 20px 32px; display: flex; justify-content: space-between; align-items: center;
@@ -1242,6 +1450,10 @@ html_content = f"""<!DOCTYPE html>
   .card {{ background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }}
   .card h2 {{ margin: 0 0 14px; font-size: 16.5px; color: var(--primary); border-left: 4px solid var(--accent); padding-left: 10px; }}
   .analysis-box {{ background: #f8fafc; border-left: 4px solid var(--primary); padding: 14px 18px; border-radius: 0 8px 8px 0; line-height: 1.75; font-size: 14px; }}
+  .ai-box {{
+    background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7;
+    padding: 15px 18px; border-radius: 8px; line-height: 1.75; font-size: 14px; color: #0f172a;
+  }}
   table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
   th {{ background: var(--primary); color: white; padding: 10px 10px; text-align: right; }}
   th:first-child, td:first-child {{ text-align: left; }}
@@ -1257,6 +1469,31 @@ html_content = f"""<!DOCTYPE html>
   .charts-two {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }}
   @media (max-width: 960px) {{ .charts-two {{ grid-template-columns: 1fr; }} }}
   .hidden {{ display: none !important; }}
+
+  /* 右下角固定不擋路之版面／版本確認按鈕與彈窗 */
+  .floating-release-btn {{
+    position: fixed; right: 16px; bottom: 14px; z-index: 950;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid #94a3b8;
+    background: rgba(15, 23, 42, 0.88); color: #f8fafc; font-size: 12px;
+    font-weight: 600; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    opacity: 0.86; transition: opacity 0.2s;
+  }}
+  .floating-release-btn:hover {{ opacity: 1; }}
+  .floating-release-btn.pending {{
+    background: rgba(180, 83, 9, 0.94); border-color: #fde68a; color: #ffffff;
+  }}
+  .release-modal-backdrop {{
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+    z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
+  }}
+  .release-modal {{
+    width: 100%; max-width: 540px; background: #ffffff; border-radius: 12px;
+    padding: 22px; box-shadow: 0 16px 40px rgba(0,0,0,0.28); border: 1px solid #cbd5e1;
+  }}
+  .release-modal h3 {{ margin: 0 0 8px; font-size: 17px; color: var(--primary); }}
+  .release-modal p {{ margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }}
+  .release-modal ul {{ margin: 0 0 16px; padding-left: 20px; font-size: 13.5px; line-height: 1.7; }}
+  .release-actions {{ display: flex; justify-content: flex-end; gap: 10px; }}
 </style>
 </head>
 <body>
@@ -1264,7 +1501,7 @@ html_content = f"""<!DOCTYPE html>
 <header>
   <div>
     <h1>台股、G7 與中港跨國股市量化預測與總經估值自動更新儀表板</h1>
-    <div class="sub">整合分時段自動盤後更新、計量熊市預警、總經估值、當日開收／產業傾向與多國對比（漲紅／跌綠）</div>
+    <div class="sub">整合分時段自動盤後更新、計量熊市預警、總經估值、景氣循環、AI 智慧對比與多國分析（漲紅／跌綠）</div>
   </div>
   <div style="text-align:right; font-size:12.5px; color:#cbd5e1;">
     最後排程執行：<strong style="color:#fff;" id="hdrUpdateTime"></strong><br>
@@ -1293,10 +1530,10 @@ html_content = f"""<!DOCTYPE html>
 
     <div id="dailyLiveRow" class="live-banner">
       <div>
-        <strong>🟢 分時段盤後自動排程運作中：</strong>系統依據各地交易所實際收盤時間分批自動更新（<strong>台股 13:45、日股 14:45、中股 15:15、港股 16:15、歐股 01:15、美加原油 05:20</strong>）。
+        <strong>🟢 分時段盤後自動排程與景氣循環追蹤：</strong>系統依據各地收盤時間自動更新，並提供各國景氣循環階段、景氣樣貌與未來趨勢。
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <label style="font-weight:bold;">檢視日線走勢市場：</label>
+        <label style="font-weight:bold;">檢視日線與景氣市場：</label>
         <select id="dailySelectCountry" onchange="handleCountryChange(this.value)" style="padding:6px 10px; border-radius:6px; border:1px solid #fca5a5;"></select>
       </div>
     </div>
@@ -1323,7 +1560,7 @@ html_content = f"""<!DOCTYPE html>
 
     <div id="compareRow" class="compare-banner hidden">
       <div>
-        <strong>🔀 多國對比與單國產業前瞻：</strong>勾選 <strong>1 個國家</strong> 檢視該國產業佔比與前瞻；勾選 <strong>2 個以上國家</strong> 進行跨國對比，若主要產業趨勢重合將自動解析雙方優劣勢。
+        <strong>🔀 多國對比與單國產業前瞻：</strong>勾選 <strong>1 個國家</strong> 檢視產業佔比與前瞻；勾選 <strong>2 個以上國家</strong> 進行詳細跨國對比、重合產業優劣勢與下方 <strong>AI 智慧對比</strong>。
       </div>
       <div class="multi-country-checks" id="compareCheckboxes"></div>
     </div>
@@ -1361,6 +1598,11 @@ html_content = f"""<!DOCTYPE html>
     <div class="analysis-box" id="analysisText"></div>
   </div>
 
+  <div class="card hidden" id="aiSmartCompareCard">
+    <h2 id="aiSmartCompareTitle">AI 智慧對比：優劣勢、未來發展趨勢與推薦走向</h2>
+    <div class="ai-box" id="aiSmartCompareText"></div>
+  </div>
+
   <div class="card" id="allCountriesTableCard">
     <h2 id="tableTitle">台股、G7 與中港十大市場分時段開收盤與自動推測總表</h2>
     <div style="overflow-x:auto;">
@@ -1376,9 +1618,27 @@ html_content = f"""<!DOCTYPE html>
     <div class="card"><h2 id="chart2Title">各國最新自動推測熊市風險機率 (%)</h2><canvas id="chart2" height="170"></canvas></div>
   </div>
 
-  <div class="card hidden" id="macroExtraChartCard">
-    <h2 id="chart3Title">《經濟學人》大麥克指數隱含匯率高估 / 低估幅度 (%)</h2>
+  <div class="card" id="extraChartCard">
+    <h2 id="chart3Title">各模式延伸分析圖表</h2>
     <canvas id="chart3" height="95"></canvas>
+  </div>
+</div>
+
+<!-- 右下角固定不擋路的版面／版本確認按鈕 -->
+<button type="button" id="floatingReleaseBtn" class="floating-release-btn" onclick="openReleaseModal()">
+  版面確認
+</button>
+
+<!-- 點擊後先顯示更新功能清單，再選擇確認或取消 -->
+<div id="releaseModalBackdrop" class="release-modal-backdrop hidden">
+  <div class="release-modal">
+    <h3 id="releaseModalTitle">版面配置更新內容與確認</h3>
+    <p id="releaseModalDesc"></p>
+    <ul id="releaseChangelogList"></ul>
+    <div class="release-actions">
+      <button type="button" class="btn-tab" onclick="cancelLayoutRelease()">取消（暫緩版面，排程仍推送最新資料）</button>
+      <button type="button" class="btn-run" onclick="confirmLayoutRelease()">確認同步版面</button>
+    </div>
   </div>
 </div>
 
@@ -1400,6 +1660,50 @@ let compareSelectedKeys = ['Taiwan_TAIEX', 'China_CSI300'];
 let chart1Instance = null;
 let chart2Instance = null;
 let chart3Instance = null;
+
+function getLayoutKey() {{
+  const ver = (DAILY.layout_meta && DAILY.layout_meta.latest_version) || 'default';
+  return `layout_confirmed_version_${{ver}}`;
+}}
+
+function isLayoutConfirmed() {{
+  return localStorage.getItem(getLayoutKey()) === 'true';
+}}
+
+function updateReleaseButtonAppearance() {{
+  const btn = document.getElementById('floatingReleaseBtn');
+  if (!btn) return;
+  const confirmed = isLayoutConfirmed();
+  btn.classList.toggle('pending', !confirmed);
+  btn.innerText = confirmed ? '版面已確認' : '版面待確認';
+}}
+
+function openReleaseModal() {{
+  const meta = DAILY.layout_meta || {{}};
+  const ver = meta.latest_version || '最新版本';
+  const items = meta.changelog || [
+    '各模式新增圖表與分析內容',
+    '模式三新增景氣循環階段、樣貌與未來趨勢',
+    '模式六增加詳細解析與下方 AI 智慧對比'
+  ];
+  document.getElementById('releaseModalTitle').innerText = `版面配置更新說明（版本：${{ver}}）`;
+  document.getElementById('releaseModalDesc').innerHTML =
+    `請先確認本次版面配置更新了以下功能。<b>按下確認</b>後完成版面確認；若<b>選擇取消或尚未確認</b>，則暫緩未確認版面配置同步至公開版，但<b>自動排程不受影響，仍會照常推送最新資料</b>（最近資料同步：${{meta.last_data_sync_at || DAILY.update_timestamp}}）。`;
+  document.getElementById('releaseChangelogList').innerHTML = items.map(x => `<li>${{x}}</li>`).join('');
+  document.getElementById('releaseModalBackdrop').classList.remove('hidden');
+}}
+
+function cancelLayoutRelease() {{
+  localStorage.setItem(getLayoutKey(), 'false');
+  updateReleaseButtonAppearance();
+  document.getElementById('releaseModalBackdrop').classList.add('hidden');
+}}
+
+function confirmLayoutRelease() {{
+  localStorage.setItem(getLayoutKey(), 'true');
+  updateReleaseButtonAppearance();
+  document.getElementById('releaseModalBackdrop').classList.add('hidden');
+}}
 
 function twColor(val) {{
   const n = Number(val);
@@ -1455,6 +1759,7 @@ function toggleCompareCountry(key, isChecked) {{
 function init() {{
   document.getElementById('hdrUpdateTime').innerText = DAILY.update_timestamp;
   document.getElementById('hdrTradeDate').innerText = DAILY.latest_trade_date;
+  updateReleaseButtonAppearance();
 
   ['selectCountry', 'dailySelectCountry', 'macroSelectCountry', 'sectorSelectCountry'].forEach(id => {{
     const sel = document.getElementById(id);
@@ -1525,15 +1830,15 @@ function setScope(scope) {{
   document.getElementById('macroRow').classList.toggle('hidden', !isMacro);
   document.getElementById('sectorRow').classList.toggle('hidden', !isSector);
   document.getElementById('compareRow').classList.toggle('hidden', !isCompare);
-  document.getElementById('macroExtraChartCard').classList.toggle('hidden', !isMacro);
+  document.getElementById('aiSmartCompareCard').classList.toggle('hidden', !isCompare);
   document.getElementById('subFuncGroup').classList.toggle('hidden', hideSubControls);
   document.getElementById('singleCountryRow').classList.toggle('hidden', hideSubControls);
 
   const labelEl = document.getElementById('countrySelectLabel');
   if (labelEl) {{
     labelEl.innerText = (scope === 'SINGLE')
-      ? '選擇指定分析國家 / 指數（中間同步顯示最新股市收盤）'
-      : '選擇焦點顯示國家 / 指數（中間同步顯示最新股市收盤）';
+      ? '選擇指定分析國家 / 指數（同步顯示最新股市收盤）'
+      : '選擇焦點顯示國家 / 指數（同步顯示最新股市收盤）';
   }}
 
   if (hideSubControls) {{
@@ -1583,12 +1888,21 @@ function renderCompareAndOutlookView() {{
       <div class="kpi-card"><div class="kpi-title">動態巴菲特指數</div><div class="kpi-val" style="color:${{MACRO.buffett[k].ratio >= 115 ? COLOR_UP : COLOR_DOWN}}">${{MACRO.buffett[k].ratio.toFixed(1)}}%</div><div class="kpi-sub">${{MACRO.buffett[k].status}}</div></div>
     `;
 
-    document.getElementById('analysisTitle').innerText = `【模式六：${{cur.name}} 單國產業佔比與前瞻解析】`;
+    document.getElementById('analysisTitle').innerText = `【模式六：${{cur.name}} 單國產業佔比與前瞻詳細解析】`;
     const shareListHtml = labels.map((lb, i) => `<li><b>${{lb}}</b>：約 <b>${{shares[i]}}%</b></li>`).join('');
     document.getElementById('analysisText').innerHTML = `
       <strong>1. 股市產業結構與佔比分布（${{cur.name}}）：</strong>
       <ul style="margin:6px 0 10px 20px;">${{shareListHtml}}</ul>
-      <strong>2. 市場前瞻與觀察重點：</strong>${{cur.outlook}}
+      <strong>2. 市場前瞻與關鍵變數：</strong>${{cur.outlook}}<br>
+      <strong>3. 景氣循環與目前盤勢訊號：</strong>目前處於「<b>${{cur.cycle_phase}}</b>」，最新訊號為「<b>${{cur.signal}}</b>」，模型推估後續報酬 <b class="${{twClass(cur.pred_ret_pct)}}">${{fmtSigned(cur.pred_ret_pct, 2, '%')}}</b>、熊市機率 <b>${{cur.bear_prob_pct.toFixed(1)}}%</b>。
+    `;
+
+    document.getElementById('aiSmartCompareTitle').innerText = `AI 智慧對比（單國深度解析）：${{cur.name}}`;
+    document.getElementById('aiSmartCompareText').innerHTML = `
+      <strong>• 優勢亮點：</strong>${{cur.strengths}}<br>
+      <strong>• 潛在劣勢與風險：</strong>${{cur.weaknesses}}<br>
+      <strong>• 未來發展趨勢：</strong>${{cur.cycle_future}}（${{cur.ai_trend_note}}）<br>
+      <strong>• AI 推薦走向：</strong><b>${{cur.ai_recommendation}}</b>
     `;
 
     document.getElementById('allCountriesTableCard').classList.remove('hidden');
@@ -1604,8 +1918,10 @@ function renderCompareAndOutlookView() {{
 
     document.getElementById('chart1Title').innerText = `${{cur.name}} 產業結構佔比分布 (%)`;
     document.getElementById('chart2Title').innerText = `${{cur.name}} 近 30 個交易日收盤走勢`;
+    document.getElementById('chart3Title').innerText = `${{cur.name}} 近 30 日單日漲跌幅 (%) [漲紅／跌綠]`;
     if (chart1Instance) chart1Instance.destroy();
     if (chart2Instance) chart2Instance.destroy();
+    if (chart3Instance) chart3Instance.destroy();
 
     chart1Instance = new Chart(document.getElementById('chart1'), {{
       type: 'bar',
@@ -1616,11 +1932,22 @@ function renderCompareAndOutlookView() {{
       options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
     }});
 
+    const c30 = cur.recent_close.slice(-30);
     chart2Instance = new Chart(document.getElementById('chart2'), {{
       type: 'line',
       data: {{
         labels: DAILY.recent_dates.slice(-30),
-        datasets: [{{ label: '收盤指數', data: cur.recent_close.slice(-30), borderColor: twColor(cur.day_chg_pct), backgroundColor: 'rgba(27,54,93,0.12)', borderWidth: 2, fill: true, tension: 0.25 }}]
+        datasets: [{{ label: '收盤指數', data: c30, borderColor: twColor(cur.day_chg_pct), backgroundColor: 'rgba(27,54,93,0.12)', borderWidth: 2, fill: true, tension: 0.25 }}]
+      }},
+      options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+    }});
+
+    const ret30 = c30.map((v, i) => i === 0 ? cur.day_chg_pct : +(((v - c30[i - 1]) / (c30[i - 1] || 1)) * 100).toFixed(2));
+    chart3Instance = new Chart(document.getElementById('chart3'), {{
+      type: 'bar',
+      data: {{
+        labels: DAILY.recent_dates.slice(-30),
+        datasets: [{{ label: '日漲跌幅 (%)', data: ret30, backgroundColor: ret30.map(v => twColor(v)) }}]
       }},
       options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
     }});
@@ -1630,20 +1957,21 @@ function renderCompareAndOutlookView() {{
   const overlapSectors = labels.filter(lb => activeKeys.every(k => (DAILY.markets[k].core_sectors || []).includes(lb)));
   const nameListStr = activeKeys.map(k => `<b>${{DAILY.markets[k].name}}</b>`).join('、');
   const avgChg = activeKeys.reduce((s, k) => s + DAILY.markets[k].day_chg_pct, 0) / activeKeys.length;
+  const avgBear = activeKeys.reduce((s, k) => s + DAILY.markets[k].bear_prob_pct, 0) / activeKeys.length;
 
   document.getElementById('kpiContainer').innerHTML = `
     <div class="kpi-card"><div class="kpi-title">對比市場數量</div><div class="kpi-val">${{activeKeys.length}} 國</div><div class="kpi-sub">${{activeKeys.map(k => DAILY.markets[k].name.split(' ')[0]).join(' vs ')}}</div></div>
     <div class="kpi-card"><div class="kpi-title">重合核心產業數</div><div class="kpi-val">${{overlapSectors.length}} 項</div><div class="kpi-sub">${{overlapSectors.length > 0 ? overlapSectors.join('、') : '無完全重合板塊'}}</div></div>
-    <div class="kpi-card"><div class="kpi-title">對比市場平均單日漲跌</div><div class="kpi-val" style="color:${{twColor(avgChg)}}">${{fmtSigned(avgChg, 2, '%')}}</div><div class="kpi-sub">依各國最新收盤計算</div></div>
+    <div class="kpi-card"><div class="kpi-title">對比市場平均單日漲跌</div><div class="kpi-val" style="color:${{twColor(avgChg)}}">${{fmtSigned(avgChg, 2, '%')}}</div><div class="kpi-sub">平均熊市機率：${{avgBear.toFixed(1)}}%</div></div>
     <div class="kpi-card"><div class="kpi-title">最新焦點市場收盤</div><div class="kpi-val">${{DAILY.markets[activeKeys[activeKeys.length - 1]].close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">${{DAILY.markets[activeKeys[activeKeys.length - 1]].name}}</div></div>
   `;
 
-  document.getElementById('analysisTitle').innerText = `【模式六：跨國多選對比分析】已選 ${{activeKeys.length}} 個市場`;
+  document.getElementById('analysisTitle').innerText = `【模式六：跨國多選詳細對比分析】已選 ${{activeKeys.length}} 個市場`;
 
   const overlapHtml = overlapSectors.length > 0
     ? `<div style="margin-top:10px; padding:12px; background:#f0fdfa; border-radius:8px; border:1px solid #99f6e4;">
         <strong>主要產業趨勢重合（${{overlapSectors.join('、')}}）：</strong>
-        <ul style="margin:6px 0 0 20px;">${{activeKeys.map(k => `<li><b>${{DAILY.markets[k].name}}</b> — 優勢：${{DAILY.markets[k].strengths}} ｜ 劣勢：${{DAILY.markets[k].weaknesses}}</li>`).join('')}}</ul>
+        <ul style="margin:6px 0 0 20px;">${{activeKeys.map(k => `<li><b>${{DAILY.markets[k].name}}</b>（景氣：${{DAILY.markets[k].cycle_phase}}）— 優勢：${{DAILY.markets[k].strengths}} ｜ 劣勢：${{DAILY.markets[k].weaknesses}}</li>`).join('')}}</ul>
       </div>`
     : `<div style="margin-top:10px; padding:12px; background:#fffbeb; border-radius:8px; border:1px solid #fde68a;">
         <strong>主要產業趨勢差異較大：</strong>所選 ${{nameListStr}} 在核心主導產業上無完全重合板塊，具備跨產業分散配置互補效果。
@@ -1651,37 +1979,57 @@ function renderCompareAndOutlookView() {{
 
   const eachSummary = activeKeys.map(k => {{
     const m = DAILY.markets[k];
-    return `<li><b>${{m.name}}</b>：最新收盤 <b>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b>（單日 <span class="${{twClass(m.day_chg_pct)}}">${{fmtSigned(m.day_chg_pct, 2, '%')}}</span>），目前傾向 <b>${{m.favored_sectors}}</b>。</li>`;
+    return `<li><b>${{m.name}}</b>：最新收盤 <b>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b>（單日 <span class="${{twClass(m.day_chg_pct)}}">${{fmtSigned(m.day_chg_pct, 2, '%')}}</span>），景氣階段「<b>${{m.cycle_phase}}</b>」，目前傾向 <b>${{m.favored_sectors}}</b>。${{m.outlook}}</li>`;
   }}).join('');
 
   document.getElementById('analysisText').innerHTML = `
-    <strong>1. 選定市場最新表現與傾向：</strong><ul style="margin:6px 0 10px 20px;">${{eachSummary}}</ul>
-    <strong>2. 產業趨勢重合與優劣勢解析：</strong>${{overlapHtml}}
+    <strong>1. 選定市場最新表現、景氣定位與產業前瞻：</strong><ul style="margin:6px 0 10px 20px;">${{eachSummary}}</ul>
+    <strong>2. 產業趨勢重合與雙方／多方優劣勢解析：</strong>${{overlapHtml}}
+  `;
+
+  const aiCompareItems = activeKeys.map(k => {{
+    const m = DAILY.markets[k];
+    return `<li style="margin-bottom:8px;">
+      <b>${{m.name}}</b><br>
+      • <b>優劣勢：</b>優勢在於「${{m.strengths}}」；劣勢在於「${{m.weaknesses}}」。<br>
+      • <b>未來發展趨勢：</b>${{m.cycle_future}} ${{m.ai_trend_note}}<br>
+      • <b>推薦走向：</b>${{m.ai_recommendation}}
+    </li>`;
+  }}).join('');
+
+  const topMarket = [...activeKeys].sort((a, b) => DAILY.markets[b].day_chg_pct - DAILY.markets[a].day_chg_pct)[0];
+  document.getElementById('aiSmartCompareTitle').innerText = `AI 智慧對比：${{activeKeys.map(k => DAILY.markets[k].name.split(' ')[0]).join(' vs ')}} 深度比較與建議`;
+  document.getElementById('aiSmartCompareText').innerHTML = `
+    <div style="margin-bottom:10px;">
+      <strong>綜合比較結論：</strong>在本次選取的 ${{activeKeys.length}} 個市場中，短期單日表現相對居前為 <b>${{DAILY.markets[topMarket].name}}</b>（<span class="${{twClass(DAILY.markets[topMarket].day_chg_pct)}}">${{fmtSigned(DAILY.markets[topMarket].day_chg_pct, 2, '%')}}</span>）；${{overlapSectors.length > 0 ? `各市場在「<b>${{overlapSectors.join('、')}}</b>」存在趨勢重合，建議依估值、政策與匯率／利率敏感度做差異化配置。` : '各市場主導產業互補性高，適合採跨板塊分散配置降低單一產業波動。'}}
+    </div>
+    <ul style="margin:0; padding-left:18px;">${{aiCompareItems}}</ul>
   `;
 
   document.getElementById('allCountriesTableCard').classList.remove('hidden');
   document.getElementById('tableTitle').innerText = "選定國家跨國對比總表（漲紅／跌綠）";
-  document.getElementById('tableHead').innerHTML = `<tr><th>國家 / 市場</th><th>最新收盤價</th><th>單日漲跌幅</th><th>最新 GDP</th><th>巴菲特指數</th><th>優勢／劣勢摘要</th></tr>`;
+  document.getElementById('tableHead').innerHTML = `<tr><th>國家 / 市場</th><th>最新收盤價</th><th>單日漲跌幅</th><th>景氣階段</th><th>最新 GDP</th><th>AI 推薦走向</th></tr>`;
   document.getElementById('tableBody').innerHTML = activeKeys.map(k => {{
     const m = DAILY.markets[k];
     const g = MACRO.gdp[k];
-    const b = MACRO.buffett[k];
     return `<tr class="${{k===selectedCountryKey?'highlight-tw':''}}">
       <td>${{m.name}}</td>
       <td><strong>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td>
       <td class="${{twClass(m.day_chg_pct)}}">${{fmtSigned(m.day_chg_pct, 2, '%')}}</td>
+      <td style="text-align:left;">${{m.cycle_phase}}</td>
       <td class="${{twClass(g.latest_rate)}}">${{fmtSigned(g.latest_rate, 2, '%')}}</td>
-      <td>${{b.ratio.toFixed(1)}}%</td>
-      <td style="text-align:left; font-size:12px;">優：${{m.strengths}}／劣：${{m.weaknesses}}</td>
+      <td style="text-align:left; font-size:12px;">${{m.ai_recommendation}}</td>
     </tr>`;
   }}).join('');
 
   document.getElementById('chart1Title').innerText = "選定國家產業結構佔比對比 (%)";
   document.getElementById('chart2Title').innerText = "選定國家最新單日漲跌幅對比 (%) [漲紅／跌綠]";
+  document.getElementById('chart3Title').innerText = "選定國家熊市風險機率與 GDP 成長率對比 (%)";
   if (chart1Instance) chart1Instance.destroy();
   if (chart2Instance) chart2Instance.destroy();
+  if (chart3Instance) chart3Instance.destroy();
 
-  const palette = ['#0284c7', '#7c3aed', '#d97706', '#0f766e', '#be123c', '#334155'];
+  const palette = ['#0284c7', '#7c3aed', '#d97706', '#0f766e', '#be123c', '#334155', '#2563eb', '#4f46e5', '#059669', '#b45309'];
   chart1Instance = new Chart(document.getElementById('chart1'), {{
     type: 'bar',
     data: {{
@@ -1702,6 +2050,18 @@ function renderCompareAndOutlookView() {{
       datasets: [{{ label: '單日漲跌幅 (%)', data: activeKeys.map(k => DAILY.markets[k].day_chg_pct), backgroundColor: activeKeys.map(k => twColor(DAILY.markets[k].day_chg_pct)) }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+  }});
+
+  chart3Instance = new Chart(document.getElementById('chart3'), {{
+    type: 'bar',
+    data: {{
+      labels: activeKeys.map(k => DAILY.markets[k].name.split(' ')[0]),
+      datasets: [
+        {{ label: '熊市預警機率 (%)', data: activeKeys.map(k => DAILY.markets[k].bear_prob_pct), backgroundColor: '#64748b' }},
+        {{ label: '最新 GDP 成長率 (%)', data: activeKeys.map(k => MACRO.gdp[k].latest_rate), backgroundColor: activeKeys.map(k => twColor(MACRO.gdp[k].latest_rate)) }}
+      ]
+    }},
+    options: {{ responsive: true }}
   }});
 }}
 
@@ -1742,9 +2102,11 @@ function renderSectorTrendView() {{
 
   document.getElementById('chart1Title').innerText = `${{cur.name}} 開盤價 vs 收盤價 vs 昨日收盤價對照（近 30 日）`;
   document.getElementById('chart2Title').innerText = `${{cur.name}} 目前產業資金傾向權重分布 (%)`;
+  document.getElementById('chart3Title').innerText = "十大市場單日漲跌幅對比 (%) [漲紅／跌綠]";
 
   if (chart1Instance) chart1Instance.destroy();
   if (chart2Instance) chart2Instance.destroy();
+  if (chart3Instance) chart3Instance.destroy();
 
   const d30 = DAILY.recent_dates.slice(-30);
   const c30 = cur.recent_close.slice(-30);
@@ -1769,6 +2131,15 @@ function renderSectorTrendView() {{
     data: {{
       labels: labels,
       datasets: [{{ label: '傾向配置權重 (%)', data: w, backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed'] }}]
+    }},
+    options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+  }});
+
+  chart3Instance = new Chart(document.getElementById('chart3'), {{
+    type: 'bar',
+    data: {{
+      labels: COUNTRY_KEYS.map(k => DAILY.markets[k].name.split(' ')[0]),
+      datasets: [{{ label: '單日漲跌幅 (%)', data: COUNTRY_KEYS.map(k => DAILY.markets[k].day_chg_pct), backgroundColor: COUNTRY_KEYS.map(k => twColor(DAILY.markets[k].day_chg_pct)) }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
@@ -1877,39 +2248,40 @@ function renderDailyLiveView() {{
 
   document.getElementById('kpiContainer').innerHTML = `
     <div class="kpi-card"><div class="kpi-title">${{cur.name}} 最新股市收盤指數 (收盤${{cur.close_cst}})</div><div class="kpi-val">${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">開盤：${{cur.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}} | 單日：<span class="${{twClass(cur.day_chg_pct)}}">${{fmtSigned(cur.day_chg_pct, 2, '%')}}</span></div></div>
+    <div class="kpi-card"><div class="kpi-title">目前所處景氣循環階段</div><div class="kpi-val" style="font-size:17px; line-height:1.35;">${{cur.cycle_phase}}</div><div class="kpi-sub">最新 GDP：<span class="${{twClass(MACRO.gdp[selDailyK].latest_rate)}}">${{fmtSigned(MACRO.gdp[selDailyK].latest_rate, 2, '%')}}</span></div></div>
     <div class="kpi-card"><div class="kpi-title">${{cur.name}} 自動推測目標點位</div><div class="kpi-val">${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</div><div class="kpi-sub">推估報酬：<span class="${{twClass(cur.pred_ret_pct)}}">${{fmtSigned(cur.pred_ret_pct, 2, '%')}}</span></div></div>
-    <div class="kpi-card"><div class="kpi-title">原油 / OVX (美盤05:00收)</div><div class="kpi-val">$${{DAILY.live_wti.toFixed(2)}}</div><div class="kpi-sub">CBOE OVX 恐慌指數：${{DAILY.live_ovx.toFixed(2)}}</div></div>
-    <div class="kpi-card"><div class="kpi-title">十大市場平均熊市機率</div><div class="kpi-val" style="color:${{avgBear>=50?COLOR_UP:COLOR_FLAT}}">${{avgBear.toFixed(1)}}%</div><div class="kpi-sub">${{cur.name}} 熊市機率：${{cur.bear_prob_pct.toFixed(1)}}%</div></div>
+    <div class="kpi-card"><div class="kpi-title">十大市場平均熊市機率</div><div class="kpi-val" style="color:${{avgBear>=50?COLOR_UP:COLOR_FLAT}}">${{avgBear.toFixed(1)}}%</div><div class="kpi-sub">WTI $${{DAILY.live_wti.toFixed(2)}} | OVX ${{DAILY.live_ovx.toFixed(2)}}</div></div>
   `;
 
-  document.getElementById('analysisTitle').innerText = `【模式三：分時段盤後自動推估】最近排程：${{DAILY.update_timestamp}}`;
+  document.getElementById('analysisTitle').innerText = `【模式三：分時段盤後自動推估與景氣循環研判】最近排程：${{DAILY.update_timestamp}}`;
   document.getElementById('analysisText').innerHTML = `
-    <strong>【分時段抓取運作機制】</strong>本系統依據各地交易所實際收盤時間分批自動更新（<strong>台股 13:45、日股 14:45、中股 15:15、港股 16:15、歐股四國 01:15、美加與原油 05:20</strong>），確保各國數據皆為真實收盤後的第一手數值。<br>
-    <strong>【最新推論摘要】</strong><b>${{cur.name}}</b> 最新收盤 <b>${{cur.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點，模型自動推測後續目標點位為 <b>${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（預期報酬 <b class="${{twClass(cur.pred_ret_pct)}}">${{fmtSigned(cur.pred_ret_pct, 2, '%')}}</b>），熊市風險機率 <b>${{cur.bear_prob_pct.toFixed(1)}}%</b>（<b>${{cur.signal}}</b>）。
+    <strong>【分時段抓取運作機制】</strong>本系統依據各地交易所實際收盤時間分批自動更新（<strong>台股 13:45、日股 14:45、中股 15:15、港股 16:15、歐股 01:15、美加原油 05:20</strong>），確保各國數據皆為真實收盤後的第一手數值。<br>
+    <strong>【景氣循環位置與樣貌（${{cur.name}}）】</strong>目前處於「<b>${{cur.cycle_phase}}</b>」——${{cur.cycle_profile}}<br>
+    <strong>【未來可能趨勢與模型推論】</strong>${{cur.cycle_future}} 模型自動推測後續目標點位為 <b>${{cur.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</b> 點（預期報酬 <b class="${{twClass(cur.pred_ret_pct)}}">${{fmtSigned(cur.pred_ret_pct, 2, '%')}}</b>），熊市風險機率 <b>${{cur.bear_prob_pct.toFixed(1)}}%</b>（<b>${{cur.signal}}</b>）。
   `;
 
   document.getElementById('allCountriesTableCard').classList.remove('hidden');
-  document.getElementById('tableTitle').innerText = "台股、G7 與中港十大市場分時段開收盤與自動推測總表";
-  document.getElementById('tableHead').innerHTML = `<tr><th>市場名稱</th><th>台灣收盤時點</th><th>當日開盤價</th><th>當日收盤價</th><th>單日漲跌</th><th>推測目標點位</th><th>熊市機率</th><th>各國獨立更新時間紀錄</th></tr>`;
+  document.getElementById('tableTitle').innerText = "台股、G7 與中港十大市場：開收盤、景氣循環階段與未來趨勢總表";
+  document.getElementById('tableHead').innerHTML = `<tr><th>市場名稱</th><th>當日收盤價</th><th>單日漲跌</th><th>景氣循環階段</th><th>景氣樣貌與未來趨勢</th><th>熊市機率</th></tr>`;
   document.getElementById('tableBody').innerHTML = COUNTRY_KEYS.map(k => {{
     const m = DAILY.markets[k];
     return `<tr class="${{k===selDailyK?'highlight-tw':''}}">
       <td>${{m.name}}</td>
-      <td>${{m.close_cst}}</td>
-      <td>${{m.open.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td>
       <td><strong>${{m.close.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td>
       <td class="${{twClass(m.day_chg_pct)}}">${{fmtSigned(m.day_chg_pct, 2, '%')}}</td>
-      <td>${{m.target_pt.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td>
+      <td style="text-align:left;"><strong>${{m.cycle_phase}}</strong></td>
+      <td style="text-align:left; font-size:12px;">${{m.cycle_future}}</td>
       <td><strong>${{m.bear_prob_pct.toFixed(1)}}%</strong></td>
-      <td style="font-size:11.5px; color:var(--muted);">${{m.sync_time}}</td>
     </tr>`;
   }}).join('');
 
   document.getElementById('chart1Title').innerText = `${{cur.name}} 近 60 個交易日開盤價 vs 收盤價走勢`;
   document.getElementById('chart2Title').innerText = "各國最新自動推測熊市風險機率 (%)";
+  document.getElementById('chart3Title').innerText = "十大市場最新 GDP 成長率 (%) [漲紅／跌綠]";
 
   if (chart1Instance) chart1Instance.destroy();
   if (chart2Instance) chart2Instance.destroy();
+  if (chart3Instance) chart3Instance.destroy();
 
   chart1Instance = new Chart(document.getElementById('chart1'), {{
     type: 'line',
@@ -1928,6 +2300,15 @@ function renderDailyLiveView() {{
     data: {{
       labels: COUNTRY_KEYS.map(k => DAILY.markets[k].name.split(' ')[0]),
       datasets: [{{ label: '熊市預警機率 (%)', data: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct), backgroundColor: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct >= 50 ? COLOR_UP : '#0ea5e9') }}]
+    }},
+    options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+  }});
+
+  chart3Instance = new Chart(document.getElementById('chart3'), {{
+    type: 'bar',
+    data: {{
+      labels: COUNTRY_KEYS.map(k => DAILY.markets[k].name.split(' ')[0]),
+      datasets: [{{ label: '最新 GDP 成長率 (%)', data: COUNTRY_KEYS.map(k => MACRO.gdp[k].latest_rate), backgroundColor: COUNTRY_KEYS.map(k => twColor(MACRO.gdp[k].latest_rate)) }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
@@ -1998,6 +2379,13 @@ function renderPredictView() {{
       return `<tr class="${{k===selK?'highlight-tw':''}}"><td>${{r.name}}</td><td><strong>${{liveC.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</strong></td><td class="${{twClass(rPct)}}">${{fmtSigned(rPct, 2, '%')}}</td><td>${{r.targetIdx.toLocaleString(undefined, {{minimumFractionDigits:2}})}}</td><td>${{r.lowBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}} ~ ${{r.highBand.toLocaleString(undefined, {{maximumFractionDigits:0}})}}</td><td><strong>${{(r.bearProb*100).toFixed(1)}}%</strong></td><td><span class="badge ${{r.badgeClass}}">${{r.signal}}</span></td></tr>`;
     }}).join('');
     renderSimpleCharts(COUNTRY_KEYS.map(k => data.results[k].name.split(' ')[0]), COUNTRY_KEYS.map(k => +(data.results[k].bearProb * 100).toFixed(1)), COUNTRY_KEYS.map(k => +(data.results[k].predRet * 100).toFixed(2)), "跨國熊市預警機率 (%)", "跨國預期報酬率 (%) [漲紅／跌綠]", "bar");
+    if (chart3Instance) chart3Instance.destroy();
+    document.getElementById('chart3Title').innerText = "十大市場最新單日漲跌幅 (%) [漲紅／跌綠]";
+    chart3Instance = new Chart(document.getElementById('chart3'), {{
+      type: 'bar',
+      data: {{ labels: COUNTRY_KEYS.map(k => DAILY.markets[k].name.split(' ')[0]), datasets: [{{ label: '單日漲跌幅 (%)', data: COUNTRY_KEYS.map(k => DAILY.markets[k].day_chg_pct), backgroundColor: COUNTRY_KEYS.map(k => twColor(DAILY.markets[k].day_chg_pct)) }}] }},
+      options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+    }});
   }} else {{
     const r = data.results[selK];
     const rPct = r.predRet * 100;
@@ -2012,6 +2400,13 @@ function renderPredictView() {{
     document.getElementById('allCountriesTableCard').classList.add('hidden');
     const histKey = HISTORY.close[selK] ? selK : 'Taiwan_TAIEX';
     renderSimpleCharts(HISTORY.dates.slice(-36), HISTORY.close[histKey].slice(-36), HISTORY.dd12[histKey].slice(-36), `${{r.name}} 近三年收盤走勢`, `${{r.name}} 近三年 12M 回撤 (%) [漲紅／跌綠]`, "line");
+    if (chart3Instance) chart3Instance.destroy();
+    document.getElementById('chart3Title').innerText = `${{r.name}} 產業結構佔比 (%)`;
+    chart3Instance = new Chart(document.getElementById('chart3'), {{
+      type: 'bar',
+      data: {{ labels: MODELS.sector_labels, datasets: [{{ label: '產業佔比 (%)', data: curDaily.sector_share, backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed'] }}] }},
+      options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+    }});
   }}
 }}
 
@@ -2061,6 +2456,15 @@ function renderHistoryView() {{
     const sI = Math.max(0, idx - 12); const eI = Math.min(HISTORY.dates.length, idx + 13);
     renderSimpleCharts(HISTORY.dates.slice(sI, eI), HISTORY.close[histK].slice(sI, eI), HISTORY.dd12[histK].slice(sI, eI), `${{mName}} 前後一年走勢`, `${{mName}} 前後一年回撤 (%) [漲紅／跌綠]`, "line");
   }}
+  if (chart3Instance) chart3Instance.destroy();
+  const sI3 = Math.max(0, idx - 12); const eI3 = Math.min(HISTORY.dates.length, idx + 13);
+  document.getElementById('chart3Title').innerText = `${{mName}} 前後一年單月報酬 (%) [漲紅／跌綠]`;
+  const subR = HISTORY.ret[histK].slice(sI3, eI3);
+  chart3Instance = new Chart(document.getElementById('chart3'), {{
+    type: 'bar',
+    data: {{ labels: HISTORY.dates.slice(sI3, eI3), datasets: [{{ label: '單月報酬 (%)', data: subR, backgroundColor: subR.map(v => twColor(v)) }}] }},
+    options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
+  }});
 }}
 
 function renderSimpleCharts(labels, data1, data2, title1, title2, type) {{
