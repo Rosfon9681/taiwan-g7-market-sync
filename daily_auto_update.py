@@ -27,13 +27,12 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-# 版面配置版本與更新功能清單（按下確認前會先顯示此清單）
-LAYOUT_VERSION = "2026.12.01-v6-ai-cycle"
+LAYOUT_VERSION = "2026.12.01-v7-complete"
 LAYOUT_CHANGELOG = [
-    "全模式擴充圖表與視覺化分析維度（模式一至模式六皆增加圖表）",
-    "模式三新增各國景氣循環階段、景氣樣貌與未來可能趨勢解析",
-    "模式六內文擴充為詳細分析，並在下方新增「AI 智慧對比」（優劣勢、未來趨勢、推薦走向）",
-    "新增右下角固定不擋路「版面／版本確認」按鈕：先告知更新功能再確認，未確認時排程仍推送最新資料但暫緩未確認版面配置",
+    "全模式擴充圖表與分析內容：模式一至模式六皆新增專屬圖表與詳細說明",
+    "模式三新增景氣資料：呈現目前所處景氣循環階段、景氣樣貌與未來可能趨勢",
+    "模式六強化詳細內文，並在下方新增「AI 智慧對比」（優劣勢、未來發展趨勢、推薦走向）",
+    "右下角固定不擋路版面確認按鈕：先告知更新了哪些功能再按確認；取消或未確認時排程仍推送最新資料，但暫緩未確認版面配置",
 ]
 
 SECTOR_LABELS = [
@@ -612,7 +611,6 @@ print(
     f"[{now_str}] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
 
-# 讀取版面發布狀態（資料排程永遠不受阻擋；未確認的版面更新可暫緩推送至公開版）
 if os.path.exists(layout_state_path):
   try:
     with open(layout_state_path, "r", encoding="utf-8") as f:
@@ -632,7 +630,6 @@ layout_is_pending_confirm = (
 if confirmed_layout_version != LAYOUT_VERSION and not layout_state.get(
     "pending_version"
 ):
-  # 首次偵測到新版面配置：標記待確認，但排程仍會更新最新資料
   layout_state["pending_version"] = LAYOUT_VERSION
   layout_state["detected_at"] = now_str
   layout_is_pending_confirm = True
@@ -1470,7 +1467,6 @@ html_content = f"""<!DOCTYPE html>
   @media (max-width: 960px) {{ .charts-two {{ grid-template-columns: 1fr; }} }}
   .hidden {{ display: none !important; }}
 
-  /* 右下角固定不擋路之版面／版本確認按鈕與彈窗 */
   .floating-release-btn {{
     position: fixed; right: 16px; bottom: 14px; z-index: 950;
     padding: 7px 12px; border-radius: 999px; border: 1px solid #94a3b8;
@@ -1624,12 +1620,10 @@ html_content = f"""<!DOCTYPE html>
   </div>
 </div>
 
-<!-- 右下角固定不擋路的版面／版本確認按鈕 -->
 <button type="button" id="floatingReleaseBtn" class="floating-release-btn" onclick="openReleaseModal()">
   版面確認
 </button>
 
-<!-- 點擊後先顯示更新功能清單，再選擇確認或取消 -->
 <div id="releaseModalBackdrop" class="release-modal-backdrop hidden">
   <div class="release-modal">
     <h3 id="releaseModalTitle">版面配置更新內容與確認</h3>
@@ -1682,13 +1676,14 @@ function openReleaseModal() {{
   const meta = DAILY.layout_meta || {{}};
   const ver = meta.latest_version || '最新版本';
   const items = meta.changelog || [
-    '各模式新增圖表與分析內容',
-    '模式三新增景氣循環階段、樣貌與未來趨勢',
-    '模式六增加詳細解析與下方 AI 智慧對比'
+    '全模式擴充圖表與分析內容',
+    '模式三新增景氣循環階段、景氣樣貌與未來可能趨勢',
+    '模式六強化詳細內文，並在下方新增 AI 智慧對比',
+    '右下角固定不擋路版面確認按鈕與排程資料／版面分流'
   ];
-  document.getElementById('releaseModalTitle').innerText = `版面配置更新說明（版本：${{ver}}）`;
+  document.getElementById('releaseModalTitle').innerText = `版面配置更新功能清單（版本：${{ver}}）`;
   document.getElementById('releaseModalDesc').innerHTML =
-    `請先確認本次版面配置更新了以下功能。<b>按下確認</b>後完成版面確認；若<b>選擇取消或尚未確認</b>，則暫緩未確認版面配置同步至公開版，但<b>自動排程不受影響，仍會照常推送最新資料</b>（最近資料同步：${{meta.last_data_sync_at || DAILY.update_timestamp}}）。`;
+    `按下確認前，先為您列出本次版面配置更新功能。<b>按下確認</b>後完成版面確認；若<b>選擇取消或尚未確認</b>，則暫緩未確認版面配置推送至公開版，但<b>自動排程不受影響，仍會照常推送最新資料</b>（最近資料同步：${{meta.last_data_sync_at || DAILY.update_timestamp}}）。`;
   document.getElementById('releaseChangelogList').innerHTML = items.map(x => `<li>${{x}}</li>`).join('');
   document.getElementById('releaseModalBackdrop').classList.remove('hidden');
 }}
@@ -1837,8 +1832,8 @@ function setScope(scope) {{
   const labelEl = document.getElementById('countrySelectLabel');
   if (labelEl) {{
     labelEl.innerText = (scope === 'SINGLE')
-      ? '選擇指定分析國家 / 指數（同步顯示最新股市收盤）'
-      : '選擇焦點顯示國家 / 指數（同步顯示最新股市收盤）';
+      ? '選擇指定分析國家 / 指數（同步顯示最新收盤）'
+      : '選擇焦點顯示國家 / 指數（同步顯示最新收盤）';
   }}
 
   if (hideSubControls) {{
