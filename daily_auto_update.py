@@ -4,7 +4,7 @@ import re
 import sys
 import urllib.request
 import warnings
-from datetime import datetime
+from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 from openpyxl.utils import get_column_letter
@@ -27,11 +27,11 @@ if not os.path.exists(file_g7) or not os.path.exists(file_oil):
       "找不到基礎月頻 Excel 檔案，請確認兩份 Excel 皆在 CMD板股市資料 資料夾內！"
   )
 
-LAYOUT_VERSION = "2026.12.01-v8-extra-corr-topright"
+LAYOUT_VERSION = "2026.12.01-v9-three-btn-10m-push"
 LAYOUT_CHANGELOG = [
-    "新增模式七（高關聯非既有國家擴充）並與模式六建立非常駐動態連動（含圖表與 AI 智慧對比）",
-    "確認鍵加大並移至畫面右上方固定位置（不擋路），確認前先列出更新功能清單",
-    "全模式擴充圖表與分析內容，模式三含景氣循環階段、樣貌與未來趨勢",
+    "確認頁改為三鍵配置：確認鍵（立即推送公開頁）、關閉鍵（僅關確認頁）、取消推送鍵（取消推送至公開頁）",
+    "加密頁按下確認後立即推送至公開頁（免等 10 分鐘）；若逾 10 分鐘未確認且未取消，則自動推送至公開頁",
+    "全模式擴充圖表、模式三景氣循環資料、模式六詳細內文與下方 AI 智慧對比、模式七非常駐高關聯市場擴充",
 ]
 
 SECTOR_LABELS = [
@@ -42,7 +42,6 @@ SECTOR_LABELS = [
     "公用事業／防禦",
 ]
 
-# 既有核心市場（台股、G7、中港）
 MARKET_CONFIG = {
     "Taiwan_TAIEX": {
         "sym": "^TWII",
@@ -509,7 +508,6 @@ MARKET_CONFIG = {
     },
 }
 
-# 排除台股、G7、中港後，與既有市場關聯性較高的非既有代表指數（非常駐於模式六）
 EXTRA_CORR_CONFIG = {
     "Korea_KOSPI": {
         "sym": "^KS11",
@@ -520,36 +518,20 @@ EXTRA_CORR_CONFIG = {
         "corr_est": 0.78,
         "favored_bull": "記憶體與半導體、電池與電動車供應鏈、大型製造",
         "favored_bear": "電信、防禦型內需與高息金融",
-        "reason_bull": (
-            "與台股同屬亞洲半導體與電子硬體供應鏈核心，記憶體與 AI 伺服器零組件需求回溫"
-            "時連動性強。"
-        ),
-        "reason_bear": (
-            "外資進出與半導體景氣循環波動大，轉弱時資金偏向防禦與內需。"
-        ),
+        "reason_bull": "與台股同屬亞洲半導體與電子硬體供應鏈核心，記憶體與 AI 伺服器零組件需求回溫時連動性強。",
+        "reason_bear": "外資進出與半導體景氣循環波動大，轉弱時資金偏向防禦與內需。",
         "sector_weights_bull": [44, 18, 18, 12, 8],
         "sector_weights_bear": [15, 16, 16, 27, 26],
         "sector_share": [42, 16, 22, 12, 8],
         "core_sectors": ["科技／AI／半導體", "能源／原物料／工業"],
-        "outlook": (
-            "南韓 KOSPI 與台股、美股科技鏈高度連動，記憶體與出口動能是核心觀察指標，"
-            "另須留意企業價值提升計畫推進與外資動向。"
-        ),
+        "outlook": "南韓 KOSPI 與台股、美股科技鏈高度連動，記憶體與出口動能是核心觀察指標，另須留意企業價值提升計畫推進與外資動向。",
         "strengths": "記憶體晶片與硬體製造規模大，與台美科技循環連動度高。",
         "weaknesses": "財閥權值集中、外資流向與景氣循環起伏較大。",
         "cycle_phase": "出口與科技循環連動期",
-        "cycle_profile": (
-            "半導體出口與全球科技資本支出高度相關，呈現典型景氣循環與外資敏感度高特徵。"
-        ),
-        "cycle_future": (
-            "後續走勢緊扣全球記憶體報價、AI 伺服器需求與外資買賣超節奏。"
-        ),
-        "ai_trend_note": (
-            "高頻寬記憶體（HBM）與先進製程材料為核心亮點，與台股半導體具高度互補與連動。"
-        ),
-        "ai_recommendation": (
-            "可作為科技供應鏈延伸比較標的，留意外資與記憶體報價波動。"
-        ),
+        "cycle_profile": "半導體出口與全球科技資本支出高度相關，呈現典型景氣循環與外資敏感度高特徵。",
+        "cycle_future": "後續走勢緊扣全球記憶體報價、AI 伺服器需求與外資買賣超節奏。",
+        "ai_trend_note": "高頻寬記憶體（HBM）與先進製程材料為核心亮點，與台股半導體具高度互補與連動。",
+        "ai_recommendation": "可作為科技供應鏈延伸比較標的，留意外資與記憶體報價波動。",
     },
     "India_SENSEX": {
         "sym": "^BSESN",
@@ -560,35 +542,20 @@ EXTRA_CORR_CONFIG = {
         "corr_est": 0.62,
         "favored_bull": "大型銀行金融、IT 服務、工業基建與內需消費",
         "favored_bear": "必需性消費、醫藥與防禦型權值",
-        "reason_bull": (
-            "受惠於內需成長、數位基建與金融深化，全球風險偏好佳時吸引長線成長資金。"
-        ),
-        "reason_bear": (
-            "估值水準相對不低，全球風險趨避或利率壓力升高時易出現獲利了結。"
-        ),
+        "reason_bull": "受惠於內需成長、數位基建與金融深化，全球風險偏好佳時吸引長線成長資金。",
+        "reason_bear": "估值水準相對不低，全球風險趨避或利率壓力升高時易出現獲利了結。",
         "sector_weights_bull": [24, 34, 18, 16, 8],
         "sector_weights_bear": [14, 20, 14, 28, 24],
         "sector_share": [18, 36, 20, 18, 8],
         "core_sectors": ["金融／保險／高息", "消費／醫藥／內需"],
-        "outlook": (
-            "印度 SENSEX 以金融、IT 服務與內需工業為主，中長期成長動能受人口與內需支撐，"
-            "但估值與外資資金節奏需持續追蹤。"
-        ),
+        "outlook": "印度 SENSEX 以金融、IT 服務與內需工業為主，中長期成長動能受人口與內需支撐，但估值與外資資金節奏需持續追蹤。",
         "strengths": "內需成長動能與金融板塊權重高，中長期結構成長題材明確。",
         "weaknesses": "估值相對偏高，對外資流動性與全球風險情緒敏感。",
         "cycle_phase": "內需與金融擴張期",
-        "cycle_profile": (
-            "信貸擴張、基建與內需消費支撐企業獲利，金融股在指數中具主導地位。"
-        ),
-        "cycle_future": (
-            "未來趨勢取決於企業獲利成長能否匹配估值、通膨與利率環境及外資動向。"
-        ),
-        "ai_trend_note": (
-            "以軟體服務、數位轉型與企業應用為主，硬體半導體比重低於台韓。"
-        ),
-        "ai_recommendation": (
-            "適合以中長期內需成長視角比較，拉回時分批關注較佳。"
-        ),
+        "cycle_profile": "信貸擴張、基建與內需消費支撐企業獲利，金融股在指數中具主導地位。",
+        "cycle_future": "未來趨勢取決於企業獲利成長能否匹配估值、通膨與利率環境及外資動向。",
+        "ai_trend_note": "以軟體服務、數位轉型與企業應用為主，硬體半導體比重低於台韓。",
+        "ai_recommendation": "適合以中長期內需成長視角比較，拉回時分批關注較佳。",
     },
     "Australia_ASX200": {
         "sym": "^AXJO",
@@ -599,36 +566,20 @@ EXTRA_CORR_CONFIG = {
         "corr_est": 0.71,
         "favored_bull": "礦業與原物料、能源與大型銀行",
         "favored_bear": "醫療保健、必需消費與高息防禦",
-        "reason_bull": (
-            "與加拿大 TSX、英國富時 100 類似，礦業、原物料與大型銀行權重高，受惠商品"
-            "與息收題材。"
-        ),
-        "reason_bear": (
-            "全球商品需求放緩或利率高檔時，成長動能較溫和。"
-        ),
+        "reason_bull": "與加拿大 TSX、英國富時 100 類似，礦業、原物料與大型銀行權重高，受惠商品與息收題材。",
+        "reason_bear": "全球商品需求放緩或利率高檔時，成長動能較溫和。",
         "sector_weights_bull": [12, 34, 32, 12, 10],
         "sector_weights_bear": [10, 22, 16, 27, 25],
         "sector_share": [8, 34, 28, 18, 12],
         "core_sectors": ["金融／保險／高息", "能源／原物料／工業"],
-        "outlook": (
-            "澳洲 ASX 200 高度集中於銀行與礦業原物料，股息率具一定支撐，適合與加股、英股"
-            "及中港原物料需求連動觀察。"
-        ),
+        "outlook": "澳洲 ASX 200 高度集中於銀行與礦業原物料，股息率具一定支撐，適合與加股、英股及中港原物料需求連動觀察。",
         "strengths": "銀行與礦業龍頭穩健、股息殖利率具吸引力，商品連動度高。",
         "weaknesses": "科技權重低，成長爆發力相對溫和且受原物料價格影響大。",
         "cycle_phase": "商品與金融息收震盪期",
-        "cycle_profile": (
-            "銀行與礦業構成主要權重，兼具息收與原物料循環特性。"
-        ),
-        "cycle_future": (
-            "後續觀察鐵礦砂／能源價格、亞洲需求與國內通膨利率路徑。"
-        ),
-        "ai_trend_note": (
-            "直接科技權重較低，偏向企業營運與資源管理應用。"
-        ),
-        "ai_recommendation": (
-            "適合與加股、英股做跨國原物料與高息配置比較。"
-        ),
+        "cycle_profile": "銀行與礦業構成主要權重，兼具息收與原物料循環特性。",
+        "cycle_future": "後續觀察鐵礦砂／能源價格、亞洲需求與國內通膨利率路徑。",
+        "ai_trend_note": "直接科技權重較低，偏向企業營運與資源管理應用。",
+        "ai_recommendation": "適合與加股、英股做跨國原物料與高息配置比較。",
     },
     "Switzerland_SMI": {
         "sym": "^SSMI",
@@ -639,35 +590,20 @@ EXTRA_CORR_CONFIG = {
         "corr_est": 0.69,
         "favored_bull": "醫藥保健、全球品牌消費與金融保險",
         "favored_bear": "製藥醫療、必需消費與防禦型龍頭",
-        "reason_bull": (
-            "擁有全球大型製藥與民生消費龍頭，在景氣穩健或防禦需求升溫時具穩健度。"
-        ),
-        "reason_bear": (
-            "防禦屬性鮮明，市場震盪時相對抗跌，但純多頭衝刺階段漲幅通常較溫和。"
-        ),
+        "reason_bull": "擁有全球大型製藥與民生消費龍頭，在景氣穩健或防禦需求升溫時具穩健度。",
+        "reason_bear": "防禦屬性鮮明，市場震盪時相對抗跌，但純多頭衝刺階段漲幅通常較溫和。",
         "sector_weights_bull": [14, 24, 14, 36, 12],
         "sector_weights_bear": [12, 20, 12, 40, 16],
         "sector_share": [10, 22, 14, 42, 12],
         "core_sectors": ["消費／醫藥／內需", "金融／保險／高息"],
-        "outlook": (
-            "瑞士 SMI 以製藥保健與全球消費龍頭為主，防禦與品質因子突出，適合與歐美市場"
-            "進行防禦度對比。"
-        ),
+        "outlook": "瑞士 SMI 以製藥保健與全球消費龍頭為主，防禦與品質因子突出，適合與歐美市場進行防禦度對比。",
         "strengths": "製藥與全球品牌護城河深，防禦性與現金流品質佳。",
-        "weaknesses": "成分股集中度高，科技成長權重相對較少。" ,
+        "weaknesses": "成分股集中度高，科技成長權重相對較少。",
         "cycle_phase": "防禦與品質穩健期",
-        "cycle_profile": (
-            "醫藥與消費龍頭占比高，受單一景氣循環衝擊相對溫和。"
-        ),
-        "cycle_future": (
-            "未來觀察新藥研發／產品定價、瑞郎匯率與全球防禦配置需求。"
-        ),
-        "ai_trend_note": (
-            "主要應用於生技醫藥研發與企業營運效率提升。"
-        ),
-        "ai_recommendation": (
-            "可作為高波動成長市場的防禦與品質對比標的。"
-        ),
+        "cycle_profile": "醫藥與消費龍頭占比高，受單一景氣循環衝擊相對溫和。",
+        "cycle_future": "未來觀察新藥研發／產品定價、瑞郎匯率與全球防禦配置需求。",
+        "ai_trend_note": "主要應用於生技醫藥研發與企業營運效率提升。",
+        "ai_recommendation": "可作為高波動成長市場的防禦與品質對比標的。",
     },
 }
 
@@ -771,11 +707,16 @@ extra_countries = list(EXTRA_CORR_CONFIG.keys())
 all_market_keys = countries + extra_countries
 
 target_group = sys.argv[1].upper() if len(sys.argv) > 1 else "ALL"
+now_dt = datetime.now(timezone.utc)
 now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 print(
     f"[{now_str}] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
 
+# 讀取並維護版面與公開版推送狀態：
+# - 按下確認：立即推送公開版（confirmed_version = LAYOUT_VERSION, push_public_layout = True）
+# - 取消推送：取消推送版面至公開版（push_public_layout = False），但背景排程仍更新最新資料
+# - 超過 10 分鐘（600 秒）未確認且未取消：自動推送公開版（push_public_layout = True）
 if os.path.exists(layout_state_path):
   try:
     with open(layout_state_path, "r", encoding="utf-8") as f:
@@ -785,21 +726,38 @@ if os.path.exists(layout_state_path):
 else:
   layout_state = {}
 
-confirmed_layout_version = layout_state.get(
-    "confirmed_version", LAYOUT_VERSION
+prev_ver = layout_state.get("tracked_version")
+if prev_ver != LAYOUT_VERSION:
+  layout_state["tracked_version"] = LAYOUT_VERSION
+  layout_state["pending_since_epoch"] = now_dt.timestamp()
+  layout_state["pending_since_str"] = now_str
+  layout_state["user_decision"] = "pending"
+  layout_state["confirmed_at"] = None
+
+pending_since_epoch = float(
+    layout_state.get("pending_since_epoch", now_dt.timestamp())
 )
-layout_is_pending_confirm = (
-    layout_state.get("pending_version") == LAYOUT_VERSION
-    and confirmed_layout_version != LAYOUT_VERSION
-)
-if confirmed_layout_version != LAYOUT_VERSION and not layout_state.get(
-    "pending_version"
-):
-  layout_state["pending_version"] = LAYOUT_VERSION
-  layout_state["detected_at"] = now_str
-  layout_is_pending_confirm = True
+elapsed_sec = max(0.0, now_dt.timestamp() - pending_since_epoch)
+user_decision = layout_state.get("user_decision", "pending")
+
+if user_decision == "confirmed":
+  push_public_layout = True
+  layout_status_label = "已確認（立即推送公開版）"
+elif user_decision == "cancelled":
+  push_public_layout = False
+  layout_status_label = "已取消推送至公開版（排程仍更新最新資料）"
+else:
+  if elapsed_sec >= 600:
+    push_public_layout = True
+    layout_status_label = "逾 10 分鐘未確認，已自動推送公開版"
+  else:
+    push_public_layout = False
+    remain_sec = int(600 - elapsed_sec)
+    layout_status_label = f"待確認中（剩餘約 {remain_sec // 60} 分 {remain_sec % 60} 秒未確認將自動推送）"
 
 layout_state["last_data_sync_at"] = now_str
+layout_state["push_public_layout"] = push_public_layout
+layout_state["layout_status_label"] = layout_status_label
 layout_state["changelog"] = LAYOUT_CHANGELOG
 with open(layout_state_path, "w", encoding="utf-8") as f:
   json.dump(layout_state, f, ensure_ascii=False, indent=2)
@@ -1205,8 +1163,10 @@ daily_live_payload = {
     "recent_dates": recent_60_dates,
     "layout_meta": {
         "latest_version": LAYOUT_VERSION,
-        "confirmed_version": confirmed_layout_version,
-        "pending_confirm": layout_is_pending_confirm,
+        "pending_since_epoch": pending_since_epoch,
+        "user_decision": user_decision,
+        "push_public_layout": push_public_layout,
+        "layout_status_label": layout_status_label,
         "changelog": LAYOUT_CHANGELOG,
         "last_data_sync_at": now_str,
     },
@@ -1503,7 +1463,6 @@ html_content = f"""<!DOCTYPE html>
   @media (max-width: 960px) {{ .charts-two {{ grid-template-columns: 1fr; }} }}
   .hidden {{ display: none !important; }}
 
-  /* 右上方固定、放大且不擋路之版面／版本確認按鈕 */
   .floating-release-btn {{
     position: fixed; top: 16px; right: 20px; z-index: 950;
     padding: 10px 18px; border-radius: 10px; border: 1px solid #cbd5e1;
@@ -1518,13 +1477,17 @@ html_content = f"""<!DOCTYPE html>
     z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
   }}
   .release-modal {{
-    width: 100%; max-width: 540px; background: #ffffff; border-radius: 12px;
+    width: 100%; max-width: 580px; background: #ffffff; border-radius: 12px;
     padding: 22px; box-shadow: 0 16px 40px rgba(0,0,0,0.28); border: 1px solid #cbd5e1;
   }}
   .release-modal h3 {{ margin: 0 0 8px; font-size: 17px; color: var(--primary); }}
-  .release-modal p {{ margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }}
+  .release-modal p {{ margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.65; }}
   .release-modal ul {{ margin: 0 0 16px; padding-left: 20px; font-size: 13.5px; line-height: 1.7; }}
   .release-actions {{ display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }}
+  .btn-cancel-push {{
+    padding: 10px 14px; border-radius: 8px; border: 1px solid #fca5a5;
+    background: #fef2f2; color: #b91c1c; font-weight: bold; cursor: pointer;
+  }}
 </style>
 </head>
 <body>
@@ -1572,7 +1535,7 @@ html_content = f"""<!DOCTYPE html>
 
     <div id="macroRow" class="macro-banner hidden">
       <div>
-        <strong>📊 台灣、G7 與中港總經暨估值指標庫：</strong>同步追蹤近期實質 GDP 成長率、動態巴菲特指數（總市值/GDP）與《經濟學人》大麥克指數（PPP 匯率偏差）。
+        <strong>📊 台灣、G7 與中港總經暨估值指標庫：</strong>同步追蹤十大經濟體近期實質 GDP 成長率、動態巴菲特指數（總市值/GDP）與《經濟學人》大麥克指數（PPP 匯率偏差）。
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <label style="font-weight:bold;">檢視焦點與 GDP 趨勢國家：</label>
@@ -1677,14 +1640,17 @@ html_content = f"""<!DOCTYPE html>
   版面確認
 </button>
 
+<!-- 確認頁：含「確認鍵」、「關閉鍵」、「取消推送鍵」三鍵 -->
 <div id="releaseModalBackdrop" class="release-modal-backdrop hidden">
   <div class="release-modal">
     <h3 id="releaseModalTitle">版面配置更新功能清單與確認</h3>
     <p id="releaseModalDesc"></p>
     <ul id="releaseChangelogList"></ul>
+    <div id="releaseStatusNote" style="font-size:12.5px; color:#334155; background:#f8fafc; padding:8px 12px; border-radius:8px; margin-bottom:14px;"></div>
     <div class="release-actions">
-      <button type="button" class="btn-tab" onclick="cancelLayoutRelease()">取消（暫緩版面，排程仍推送最新資料）</button>
-      <button type="button" class="btn-run" onclick="confirmLayoutRelease()">確認同步版面</button>
+      <button type="button" class="btn-cancel-push" onclick="cancelPushToPublic()">取消推送至公開頁</button>
+      <button type="button" class="btn-tab" onclick="closeReleaseModalOnly()">關閉</button>
+      <button type="button" class="btn-run" onclick="confirmAndPushNow()">確認推送至公開頁</button>
     </div>
   </div>
 </div>
@@ -1712,48 +1678,106 @@ let chart1Instance = null;
 let chart2Instance = null;
 let chart3Instance = null;
 
-function getLayoutKey() {{
-  const ver = (DAILY.layout_meta && DAILY.layout_meta.latest_version) || 'default';
-  return `layout_confirmed_version_${{ver}}`;
+function getLayoutVer() {{
+  return (DAILY.layout_meta && DAILY.layout_meta.latest_version) || 'default';
 }}
 
-function isLayoutConfirmed() {{
-  return localStorage.getItem(getLayoutKey()) === 'true';
+function getDecisionKey() {{
+  return `layout_decision_${{getLayoutVer()}}`;
+}}
+
+function getPendingStartKey() {{
+  return `layout_pending_start_${{getLayoutVer()}}`;
+}}
+
+function ensurePendingStart() {{
+  const key = getPendingStartKey();
+  let startMs = Number(localStorage.getItem(key));
+  if (!Number.isFinite(startMs) || startMs <= 0) {{
+    const metaMs = (DAILY.layout_meta && DAILY.layout_meta.pending_since_epoch)
+      ? Number(DAILY.layout_meta.pending_since_epoch) * 1000
+      : Date.now();
+    startMs = metaMs;
+    localStorage.setItem(key, String(startMs));
+  }}
+  return startMs;
+}}
+
+function evaluatePushState() {{
+  const decision = localStorage.getItem(getDecisionKey()) || 'pending';
+  const startMs = ensurePendingStart();
+  const elapsedMs = Math.max(0, Date.now() - startMs);
+  const tenMinMs = 10 * 60 * 1000;
+
+  if (decision === 'confirmed') {{
+    return {{ decision: 'confirmed', pushPublic: true, remainMs: 0, label: '已確認（立即推送公開頁）' }};
+  }}
+  if (decision === 'cancelled') {{
+    return {{ decision: 'cancelled', pushPublic: false, remainMs: 0, label: '已取消推送至公開頁（排程仍更新最新資料）' }};
+  }}
+  if (elapsedMs >= tenMinMs) {{
+    return {{ decision: 'auto_timeout', pushPublic: true, remainMs: 0, label: '逾 10 分鐘未確認，已自動推送公開頁' }};
+  }}
+  return {{ decision: 'pending', pushPublic: false, remainMs: tenMinMs - elapsedMs, label: '待確認中（逾 10 分鐘未確認將自動推送公開頁）' }};
 }}
 
 function updateReleaseButtonAppearance() {{
   const btn = document.getElementById('floatingReleaseBtn');
   if (!btn) return;
-  const confirmed = isLayoutConfirmed();
-  btn.classList.toggle('pending', !confirmed);
-  btn.innerText = confirmed ? '版面已確認' : '版面待確認';
+  const st = evaluatePushState();
+  btn.classList.toggle('pending', st.decision === 'pending');
+  if (st.decision === 'confirmed') btn.innerText = '版面已確認（已推送）';
+  else if (st.decision === 'cancelled') btn.innerText = '已取消推送公開頁';
+  else if (st.decision === 'auto_timeout') btn.innerText = '逾10分已自動推送';
+  else btn.innerText = '版面確認';
 }}
 
 function openReleaseModal() {{
   const meta = DAILY.layout_meta || {{}};
   const ver = meta.latest_version || '最新版本';
   const items = meta.changelog || [
-    '新增模式七（高關聯非既有國家擴充）並與模式六建立非常駐動態連動',
-    '確認鍵加大並移至右上方固定位置，確認前先列出更新功能清單'
+    '確認頁三鍵配置：確認推送至公開頁、關閉、取消推送至公開頁',
+    '按下確認後立即推送公開頁；逾 10 分鐘未確認則自動推送公開頁'
   ];
+  const st = evaluatePushState();
+  const remSec = Math.ceil(st.remainMs / 1000);
+  const mm = Math.floor(remSec / 60);
+  const ss = remSec % 60;
+
   document.getElementById('releaseModalTitle').innerText = `版面配置更新功能清單（版本：${{ver}}）`;
   document.getElementById('releaseModalDesc').innerHTML =
-    `按下確認前，先為您列出本次版面配置更新功能。<b>按下確認</b>後完成版面確認；若<b>選擇取消或尚未確認</b>，則暫緩未確認版面配置推送至公開版，但<b>自動排程不受影響，仍會照常推送最新資料</b>（最近資料同步：${{meta.last_data_sync_at || DAILY.update_timestamp}}）。`;
+    `按下確認前，先告知本次版面配置更新功能：<br>` +
+    `• <b>確認推送至公開頁</b>：確認此次變動並立即推送至公開頁，免等 10 分鐘。<br>` +
+    `• <b>關閉</b>：僅關閉此確認頁視窗，不變更推送狀態。<br>` +
+    `• <b>取消推送至公開頁</b>：取消本次版面推送至公開頁（背景自動排程仍照常推送最新資料）。`;
   document.getElementById('releaseChangelogList').innerHTML = items.map(x => `<li>${{x}}</li>`).join('');
+  document.getElementById('releaseStatusNote').innerHTML =
+    `目前狀態：<b>${{st.label}}</b>` +
+    (st.decision === 'pending' ? `（倒數：<b>${{mm}} 分 ${{ss}} 秒</b>）` : '') +
+    `<br>最近資料同步：${{meta.last_data_sync_at || DAILY.update_timestamp}}`;
   document.getElementById('releaseModalBackdrop').classList.remove('hidden');
 }}
 
-function cancelLayoutRelease() {{
-  localStorage.setItem(getLayoutKey(), 'false');
+function closeReleaseModalOnly() {{
+  document.getElementById('releaseModalBackdrop').classList.add('hidden');
+}}
+
+function cancelPushToPublic() {{
+  localStorage.setItem(getDecisionKey(), 'cancelled');
   updateReleaseButtonAppearance();
   document.getElementById('releaseModalBackdrop').classList.add('hidden');
 }}
 
-function confirmLayoutRelease() {{
-  localStorage.setItem(getLayoutKey(), 'true');
+function confirmAndPushNow() {{
+  localStorage.setItem(getDecisionKey(), 'confirmed');
+  localStorage.setItem(`layout_confirmed_at_${{getLayoutVer()}}`, new Date().toISOString());
   updateReleaseButtonAppearance();
   document.getElementById('releaseModalBackdrop').classList.add('hidden');
 }}
+
+setInterval(() => {{
+  updateReleaseButtonAppearance();
+}}, 10000);
 
 function twColor(val) {{
   const n = Number(val);
@@ -1873,6 +1897,7 @@ function toggleCompareCountry(key, isChecked) {{
 function init() {{
   document.getElementById('hdrUpdateTime').innerText = DAILY.update_timestamp;
   document.getElementById('hdrTradeDate').innerText = DAILY.latest_trade_date;
+  ensurePendingStart();
   updateReleaseButtonAppearance();
 
   ['selectCountry', 'dailySelectCountry', 'macroSelectCountry', 'sectorSelectCountry'].forEach(id => {{
@@ -1955,8 +1980,8 @@ function setScope(scope) {{
   const labelEl = document.getElementById('countrySelectLabel');
   if (labelEl) {{
     labelEl.innerText = (scope === 'SINGLE')
-      ? '選擇指定分析國家 / 指數（中間同步顯示最新股市收盤）'
-      : '選擇焦點顯示國家 / 指數（中間同步顯示最新股市收盤）';
+      ? '選擇指定分析國家 / 指數（同步顯示最新收盤）'
+      : '選擇焦點顯示國家 / 指數（同步顯示最新收盤）';
   }}
 
   if (hideSubControls) {{
@@ -2205,35 +2230,19 @@ function renderCompareAndOutlookView() {{
   const palette = ['#0284c7', '#7c3aed', '#d97706', '#0f766e', '#be123c', '#334155', '#2563eb', '#4f46e5', '#059669', '#b45309', '#e11d48', '#0891b2', '#65a30d', '#9333ea'];
   chart1Instance = new Chart(document.getElementById('chart1'), {{
     type: 'bar',
-    data: {{
-      labels: labels,
-      datasets: finalKeys.map((k, idx) => ({{
-        label: DAILY.markets[k].name.split(' ')[0],
-        data: DAILY.markets[k].sector_share,
-        backgroundColor: palette[idx % palette.length]
-      }}))
-    }},
+    data: {{ labels: labels, datasets: finalKeys.map((k, idx) => ({{ label: DAILY.markets[k].name.split(' ')[0], data: DAILY.markets[k].sector_share, backgroundColor: palette[idx % palette.length] }})) }},
     options: {{ responsive: true }}
   }});
 
   chart2Instance = new Chart(document.getElementById('chart2'), {{
     type: 'bar',
-    data: {{
-      labels: finalKeys.map(k => DAILY.markets[k].name.split(' ')[0]),
-      datasets: [{{ label: '單日漲跌幅 (%)', data: finalKeys.map(k => DAILY.markets[k].day_chg_pct), backgroundColor: finalKeys.map(k => twColor(DAILY.markets[k].day_chg_pct)) }}]
-    }},
+    data: {{ labels: finalKeys.map(k => DAILY.markets[k].name.split(' ')[0]), datasets: [{{ label: '單日漲跌幅 (%)', data: finalKeys.map(k => DAILY.markets[k].day_chg_pct), backgroundColor: finalKeys.map(k => twColor(DAILY.markets[k].day_chg_pct)) }}] }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
 
   chart3Instance = new Chart(document.getElementById('chart3'), {{
     type: 'bar',
-    data: {{
-      labels: finalKeys.map(k => DAILY.markets[k].name.split(' ')[0]),
-      datasets: [
-        {{ label: '熊市預警機率 (%)', data: finalKeys.map(k => DAILY.markets[k].bear_prob_pct), backgroundColor: '#64748b' }},
-        {{ label: '最新 GDP 成長率 (%)', data: finalKeys.map(k => MACRO.gdp[k].latest_rate), backgroundColor: finalKeys.map(k => twColor(MACRO.gdp[k].latest_rate)) }}
-      ]
-    }},
+    data: {{ labels: finalKeys.map(k => DAILY.markets[k].name.split(' ')[0]), datasets: [{{ label: '熊市預警機率 (%)', data: finalKeys.map(k => DAILY.markets[k].bear_prob_pct), backgroundColor: '#64748b' }}, {{ label: '最新 GDP 成長率 (%)', data: finalKeys.map(k => MACRO.gdp[k].latest_rate), backgroundColor: finalKeys.map(k => twColor(MACRO.gdp[k].latest_rate)) }}] }},
     options: {{ responsive: true }}
   }});
 }}
@@ -2288,14 +2297,7 @@ function renderSectorTrendView() {{
 
   chart1Instance = new Chart(document.getElementById('chart1'), {{
     type: 'line',
-    data: {{
-      labels: d30,
-      datasets: [
-        {{ label: '當日收盤價', data: c30, borderColor: '#1b365d', backgroundColor: 'rgba(27,54,93,0.12)', borderWidth: 2.2, fill: true, tension: 0.2 }},
-        {{ label: '當日開盤價', data: o30, borderColor: '#0ea5e9', borderWidth: 1.8, fill: false, tension: 0.2 }},
-        {{ label: '前一日收盤價', data: prev30, borderColor: '#f59e0b', borderDash: [4, 4], borderWidth: 1.5, fill: false, tension: 0.2 }}
-      ]
-    }},
+    data: {{ labels: d30, datasets: [{{ label: '當日收盤價', data: c30, borderColor: '#1b365d', backgroundColor: 'rgba(27,54,93,0.12)', borderWidth: 2.2, fill: true, tension: 0.2 }}, {{ label: '當日開盤價', data: o30, borderColor: '#0ea5e9', borderWidth: 1.8, fill: false, tension: 0.2 }}, {{ label: '前一日收盤價', data: prev30, borderColor: '#f59e0b', borderDash: [4, 4], borderWidth: 1.5, fill: false, tension: 0.2 }}] }},
     options: {{ responsive: true }}
   }});
 
@@ -2373,13 +2375,7 @@ function renderMacroView() {{
 
   chart2Instance = new Chart(document.getElementById('chart2'), {{
     type: 'bar',
-    data: {{
-      labels: CORE_KEYS.map(k => MODELS.countries[k].name.split(' ')[0]),
-      datasets: [
-        {{ label: '巴菲特指數 (總市值/GDP %)', data: CORE_KEYS.map(k => MACRO.buffett[k].ratio), backgroundColor: CORE_KEYS.map(k => MACRO.buffett[k].ratio >= 150 ? COLOR_UP : (MACRO.buffett[k].ratio >= 115 ? '#f59e0b' : COLOR_DOWN)) }},
-        {{ label: '150% 歷史高估警戒線', data: CORE_KEYS.map(() => 150), type: 'line', borderColor: '#1e293b', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0 }}
-      ]
-    }},
+    data: {{ labels: CORE_KEYS.map(k => MODELS.countries[k].name.split(' ')[0]), datasets: [{{ label: '巴菲特指數 (總市值/GDP %)', data: CORE_KEYS.map(k => MACRO.buffett[k].ratio), backgroundColor: CORE_KEYS.map(k => MACRO.buffett[k].ratio >= 150 ? COLOR_UP : (MACRO.buffett[k].ratio >= 115 ? '#f59e0b' : COLOR_DOWN)) }}, {{ label: '150% 歷史高估警戒線', data: CORE_KEYS.map(() => 150), type: 'line', borderColor: '#1e293b', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0 }}] }},
     options: {{ responsive: true }}
   }});
 
@@ -2434,13 +2430,7 @@ function renderDailyLiveView() {{
 
   chart1Instance = new Chart(document.getElementById('chart1'), {{
     type: 'line',
-    data: {{
-      labels: DAILY.recent_dates,
-      datasets: [
-        {{ label: '每日收盤價 (Close)', data: cur.recent_close, borderColor: '#1b365d', backgroundColor: 'rgba(27,54,93,0.1)', borderWidth: 2, fill: true, tension: 0.2 }},
-        {{ label: '每日開盤價 (Open)', data: cur.recent_open, borderColor: '#f59e0b', borderDash: [4, 4], borderWidth: 1.6, fill: false, tension: 0.2 }}
-      ]
-    }},
+    data: {{ labels: DAILY.recent_dates, datasets: [{{ label: '每日收盤價 (Close)', data: cur.recent_close, borderColor: '#1b365d', backgroundColor: 'rgba(27,54,93,0.1)', borderWidth: 2, fill: true, tension: 0.2 }}, {{ label: '每日開盤價 (Open)', data: cur.recent_open, borderColor: '#f59e0b', borderDash: [4, 4], borderWidth: 1.6, fill: false, tension: 0.2 }}] }},
     options: {{ responsive: true }}
   }});
 
