@@ -34,7 +34,6 @@ SECTOR_LABELS = [
     "公用事業／防禦",
 ]
 
-# 定義各市場代碼與所屬時區群組、總經、估值、產業佔比與主導產業邏輯
 MARKET_CONFIG = {
     "Taiwan_TAIEX": {
         "sym": "^TWII",
@@ -356,41 +355,30 @@ COMMODITY_CONFIG = {
 }
 
 OFFICIAL_EXCHANGE_SOURCES = {
-    "Taiwan_TAIEX": [
-        "https://taiwanindex.com.tw/en/indexes/board/twse",
-    ],
+    "Taiwan_TAIEX": ["https://taiwanindex.com.tw/en/indexes/board/twse"],
     "Japan_Nikkei225": [
-        "https://quote.jpx.co.jp/jpxhp/main/index.aspx?F=e_real_index&qcode=101",
+        "https://quote.jpx.co.jp/jpxhp/main/index.aspx?F=e_real_index&qcode=101"
     ],
     "UK_FTSE100": [
-        "https://www.londonstockexchange.com/en/indices/ftse-100",
+        "https://www.londonstockexchange.com/en/indices/ftse-100"
     ],
-    "Germany_DAX": [
-        "https://live.deutsche-boerse.com/indices/dax",
-    ],
+    "Germany_DAX": ["https://live.deutsche-boerse.com/indices/dax"],
     "France_CAC40": [
-        "https://live.euronext.com/en/product/indices/FR0003500008-XPAR",
+        "https://live.euronext.com/en/product/indices/FR0003500008-XPAR"
     ],
     "Italy_FTSEMIB": [
-        "https://www.borsaitaliana.it/borsa/indici/indici-in-continua/dettaglio.html?indexCode=FTSEMIB&lang=en",
+        "https://www.borsaitaliana.it/borsa/indici/indici-in-continua/dettaglio.html?indexCode=FTSEMIB&lang=en"
     ],
-    "US_SP500": [
-        "https://www.spglobal.com/spdji/en/indices/equity/sp-500/",
-    ],
-    "Canada_TSX": [
-        "https://www.tsx.com/en/markets/equities/indices",
-    ],
+    "US_SP500": ["https://www.spglobal.com/spdji/en/indices/equity/sp-500/"],
+    "Canada_TSX": ["https://www.tsx.com/en/markets/equities/indices"],
     "China_CSI300": [
-        "https://www.csindex.com.cn/#/indices/family/detail?indexCode=000300",
+        "https://www.csindex.com.cn/#/indices/family/detail?indexCode=000300"
     ],
-    "HK_HSI": [
-        "https://www.hsi.com.hk/eng/indexes/all-indexes/hsi",
-    ],
+    "HK_HSI": ["https://www.hsi.com.hk/eng/indexes/all-indexes/hsi"],
 }
 
 
 def fetch_official_index_value(key):
-  """當主要資料源數值與更新前相同或交易日未推進時，向當地官方股市／指數機構網頁搜尋最新指數。"""
   urls = OFFICIAL_EXCHANGE_SOURCES.get(key, [])
   headers = {
       "User-Agent": (
@@ -410,16 +398,16 @@ def fetch_official_index_value(key):
           r"\b([34567][0-9],[0-9]{3}\.[0-9]{2})\b",
       ],
       "UK_FTSE100": [
-          r"FTSE\s*100[^0-9]{0,60}(1[0-9],[0-9]{3}\.[0-9]{2}|[789],[0-9]{3}\.[0-9]{2})",
+          r"FTSE\s*100[^0-9]{0,60}(1[0-9],[0-9]{3}\.[0-9]{2}|[789],[0-9]{3}\.[0-9]{2})"
       ],
       "Germany_DAX": [
-          r"DAX[^0-9]{0,60}([123][0-9],[0-9]{3}\.[0-9]{2})",
+          r"DAX[^0-9]{0,60}([123][0-9],[0-9]{3}\.[0-9]{2})"
       ],
       "France_CAC40": [
-          r"CAC\s*40[^0-9]{0,60}([6789],[0-9]{3}\.[0-9]{2})",
+          r"CAC\s*40[^0-9]{0,60}([6789],[0-9]{3}\.[0-9]{2})"
       ],
       "Italy_FTSEMIB": [
-          r"FTSE\s*MIB[^0-9]{0,60}([3456][0-9],[0-9]{3}\.[0-9]{2}|[3456][0-9]{4}\.[0-9]{2})",
+          r"FTSE\s*MIB[^0-9]{0,60}([3456][0-9],[0-9]{3}\.[0-9]{2}|[3456][0-9]{4}\.[0-9]{2})"
       ],
       "US_SP500": [
           r"S&amp;P\s*500[^0-9]{0,60}([5678],[0-9]{3}\.[0-9]{2})",
@@ -441,10 +429,9 @@ def fetch_official_index_value(key):
   for url in urls:
     try:
       req = urllib.request.Request(url, headers=headers)
-      with urllib.request.urlopen(req, timeout=10) as resp:
+      with urllib.request.urlopen(req, timeout=8) as resp:
         raw_html = resp.read().decode("utf-8", errors="ignore")
-      clean_text = re.sub(r"<[^>]+>", " ", raw_html)
-      clean_text = " ".join(clean_text.split())
+      clean_text = " ".join(re.sub(r"<[^>]+>", " ", raw_html).split())
       for pat in patterns_by_key.get(key, []):
         m = re.search(pat, clean_text, flags=re.IGNORECASE)
         if m:
@@ -458,14 +445,12 @@ def fetch_official_index_value(key):
 
 
 countries = list(MARKET_CONFIG.keys())
-
 target_group = sys.argv[1].upper() if len(sys.argv) > 1 else "ALL"
 now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 print(
     f"[{now_str}] 啟動分時段盤後自動更新任務 | 目標區域群組：{target_group}"
 )
 
-# 1. 讀取既有的每日開收盤 Excel 與個別市場更新時間紀錄
 if os.path.exists(daily_excel_path):
   daily_open_df = pd.read_excel(
       daily_excel_path, sheet_name="3_各國每日開盤價序列", index_col=0
@@ -488,7 +473,6 @@ else:
       for k in list(MARKET_CONFIG.keys()) + list(COMMODITY_CONFIG.keys())
   }
 
-# 2. 篩選本次排程時段需要抓取的標的
 symbols_to_fetch = {}
 for k, info in MARKET_CONFIG.items():
   if target_group in ["ALL", info["group"]]:
@@ -520,6 +504,8 @@ for key, sym in symbols_to_fetch.items():
       c_s = raw_daily["Close"][sym].dropna()
     o_s.index = pd.to_datetime(o_s.index).strftime("%Y-%m-%d")
     c_s.index = pd.to_datetime(c_s.index).strftime("%Y-%m-%d")
+    if c_s.empty:
+      continue
 
     old_series = (
         daily_close_df[key].dropna()
@@ -575,9 +561,13 @@ with open(state_json_path, "w", encoding="utf-8") as f:
   json.dump(sync_timestamps, f, ensure_ascii=False, indent=2)
 
 
-# 2.5 抓取台灣、G7 與中港近期經濟成長率 (GDP)、大麥克指數與動態巴菲特指數
+def safe_series_tail(df, col):
+  if df.empty or col not in df.columns:
+    return pd.Series(dtype=float)
+  return df[col].dropna()
+
+
 def fetch_macro_and_valuation_data(daily_close_df):
-  print("正在同步台灣、G7 與中港近期經濟成長率、大麥克指數與巴菲特指數...")
   gdp_latest = {
       "Taiwan_TAIEX": {
           "latest_rate": 14.39,
@@ -704,7 +694,7 @@ def fetch_macro_and_valuation_data(daily_close_df):
   try:
     wb_codes = "USA;JPN;GBR;DEU;FRA;CAN;ITA;CHN;HKG"
     wb_url = f"https://api.worldbank.org/v2/country/{wb_codes}/indicator/NY.GDP.MKTP.KD.ZG?format=json&date=2021:2025&per_page=150"
-    req = urllib.request.urlopen(wb_url, timeout=8)
+    req = urllib.request.urlopen(wb_url, timeout=6)
     wb_data = json.loads(req.read().decode("utf-8"))
     if isinstance(wb_data, list) and len(wb_data) > 1:
       iso_to_key = {v["wb"]: k for k, v in MARKET_CONFIG.items()}
@@ -713,8 +703,7 @@ def fetch_macro_and_valuation_data(daily_close_df):
         yr = item.get("date")
         val = item.get("value")
         if iso3 in iso_to_key and val is not None:
-          ck = iso_to_key[iso3]
-          gdp_latest[ck]["history"][yr] = round(float(val), 2)
+          gdp_latest[iso_to_key[iso3]]["history"][yr] = round(float(val), 2)
   except Exception as e:
     print(f"World Bank GDP API 略過，使用內建最新數據：{e}")
 
@@ -751,7 +740,12 @@ def fetch_macro_and_valuation_data(daily_close_df):
 
   buffett_map = {}
   for k in countries:
-    c_close = float(daily_close_df[k].dropna().iloc[-1])
+    s_c = safe_series_tail(daily_close_df, k)
+    c_close = (
+        float(s_c.iloc[-1])
+        if len(s_c) > 0
+        else MARKET_CONFIG[k]["buffett_base_pt"]
+    )
     base_pt = MARKET_CONFIG[k]["buffett_base_pt"]
     base_pct = MARKET_CONFIG[k]["buffett_base_pct"]
     ratio = round(base_pct * (c_close / base_pt), 1)
@@ -787,15 +781,18 @@ def fetch_macro_and_valuation_data(daily_close_df):
 
 macro_payload = fetch_macro_and_valuation_data(daily_close_df)
 
-# 3. 寫入並更新《台股與G7每日開盤收盤資料庫.xlsx》
 latest_summary_rows = []
 for c in countries:
-  c_open = float(daily_open_df[c].dropna().iloc[-1])
-  c_close = float(daily_close_df[c].dropna().iloc[-1])
-  prev_close = float(daily_close_df[c].dropna().iloc[-2])
-  c_date = daily_close_df[c].dropna().index[-1]
-  day_chg_pct = ((c_close - prev_close) / prev_close) * 100
-  intraday_pct = ((c_close - c_open) / c_open) * 100
+  s_o = safe_series_tail(daily_open_df, c)
+  s_c = safe_series_tail(daily_close_df, c)
+  if s_c.empty:
+    continue
+  c_open = float(s_o.iloc[-1]) if len(s_o) > 0 else float(s_c.iloc[-1])
+  c_close = float(s_c.iloc[-1])
+  prev_close = float(s_c.iloc[-2]) if len(s_c) >= 2 else c_open
+  c_date = str(s_c.index[-1])
+  day_chg_pct = ((c_close - prev_close) / prev_close * 100) if prev_close else 0.0
+  intraday_pct = ((c_close - c_open) / c_open * 100) if c_open else 0.0
   latest_summary_rows.append({
       "市場名稱": MARKET_CONFIG[c]["name"],
       "當地收盤(台灣時間)": MARKET_CONFIG[c]["close_cst"],
@@ -814,15 +811,20 @@ latest_daily_summary = pd.DataFrame(latest_summary_rows)
 
 combined_oc = pd.DataFrame(index=daily_close_df.index)
 for c in countries:
-  short_n = MARKET_CONFIG[c]["name"].split(" ")[0]
-  combined_oc[f"{short_n}_開盤"] = daily_open_df[c].round(2)
-  combined_oc[f"{short_n}_收盤"] = daily_close_df[c].round(2)
+  if c in daily_close_df.columns:
+    short_n = MARKET_CONFIG[c]["name"].split(" ")[0]
+    combined_oc[f"{short_n}_開盤"] = (
+        daily_open_df[c].round(2)
+        if c in daily_open_df.columns
+        else daily_close_df[c].round(2)
+    )
+    combined_oc[f"{short_n}_收盤"] = daily_close_df[c].round(2)
 if "WTI_Crude" in daily_close_df.columns:
   combined_oc["WTI原油_收盤"] = daily_close_df["WTI_Crude"].round(2)
 if "CBOE_OVX" in daily_close_df.columns:
   combined_oc["CBOE_OVX_收盤"] = daily_close_df["CBOE_OVX"].round(2)
 
-all_cols_keep = countries + [
+all_cols_keep = [c for c in countries if c in daily_close_df.columns] + [
     col for col in ["WTI_Crude", "CBOE_OVX"] if col in daily_close_df.columns
 ]
 
@@ -839,7 +841,6 @@ with pd.ExcelWriter(daily_excel_path, engine="openpyxl") as writer:
   daily_close_df[all_cols_keep].round(2).sort_index(ascending=False).to_excel(
       writer, sheet_name="4_各國每日收盤價序列"
   )
-
   for sheet_name in writer.sheets:
     ws = writer.sheets[sheet_name]
     for col in ws.columns:
@@ -851,9 +852,6 @@ with pd.ExcelWriter(daily_excel_path, engine="openpyxl") as writer:
           max_len * 1.35 + 4, 14
       )
 
-print(f"已更新每日開盤收盤 Excel 資料庫：{daily_excel_path}")
-
-# 4. 重新訓練計量模型並同步刷新網頁儀表板
 stats_df = pd.read_excel(file_g7, sheet_name="1_年化風險報酬統計表", index_col=0)
 corr_df = pd.read_excel(file_g7, sheet_name="2_月報酬相關係數矩陣", index_col=0)
 close_df = pd.read_excel(
@@ -920,28 +918,23 @@ for c in countries:
     clf_coef = clf.coef_[0].tolist()
     clf_intercept = float(clf.intercept_[0])
   else:
-    base_reg = model_params["countries"].get(
-        "Taiwan_TAIEX",
-        {
-            "reg_coef": [0.02, -0.01, -0.005, -0.005],
-            "reg_intercept": 0.004,
-            "res_std": 0.045,
-            "clf_coef": [-0.3, 0.25, 0.2, 0.2],
-            "clf_intercept": -1.2,
-        },
-    )
-    reg_coef = base_reg["reg_coef"]
-    reg_intercept = base_reg["reg_intercept"]
-    res_std = base_reg["res_std"]
-    clf_coef = base_reg["clf_coef"]
-    clf_intercept = base_reg["clf_intercept"]
+    reg_coef = [0.02, -0.01, -0.005, -0.005]
+    reg_intercept = 0.004
+    res_std = 0.045
+    clf_coef = [-0.3, 0.25, 0.2, 0.2]
+    clf_intercept = -1.2
+
+  s_c_fallback = safe_series_tail(daily_close_df, c)
+  fallback_pt = (
+      float(s_c_fallback.iloc[-1])
+      if len(s_c_fallback) > 0
+      else MARKET_CONFIG[c]["buffett_base_pt"]
+  )
 
   model_params["countries"][c] = {
       "name": MARKET_CONFIG[c]["name"],
       "latest_close": (
-          float(close_df[c].iloc[-1])
-          if c in close_df.columns
-          else float(daily_close_df[c].dropna().iloc[-1])
+          float(close_df[c].iloc[-1]) if c in close_df.columns else fallback_pt
       ),
       "cagr": (
           float(stats_df.loc[c, "年化報酬率 (CAGR)"])
@@ -972,13 +965,19 @@ for c in countries:
   }
 
 recent_60_dates = daily_close_df.index[-60:].tolist()
-live_tw_close = float(daily_close_df["Taiwan_TAIEX"].dropna().iloc[-1])
-live_wti_val = float(daily_close_df["WTI_Crude"].dropna().iloc[-1])
-live_ovx_val = float(daily_close_df["CBOE_OVX"].dropna().iloc[-1])
+s_tw = safe_series_tail(daily_close_df, "Taiwan_TAIEX")
+s_wti = safe_series_tail(daily_close_df, "WTI_Crude")
+s_ovx = safe_series_tail(daily_close_df, "CBOE_OVX")
+
+live_tw_close = float(s_tw.iloc[-1]) if len(s_tw) > 0 else 23000.0
+live_wti_val = float(s_wti.iloc[-1]) if len(s_wti) > 0 else 70.0
+live_ovx_val = float(s_ovx.iloc[-1]) if len(s_ovx) > 0 else 30.0
 
 daily_live_payload = {
     "update_timestamp": f"{now_str} (排程群組: {target_group})",
-    "latest_trade_date": daily_close_df.index[-1],
+    "latest_trade_date": (
+        str(daily_close_df.index[-1]) if not daily_close_df.empty else now_str[:10]
+    ),
     "live_wti": round(live_wti_val, 2),
     "live_ovx": round(live_ovx_val, 2),
     "recent_dates": recent_60_dates,
@@ -998,17 +997,32 @@ x_live_scaled = scaler.transform(
 
 for c in countries:
   m_info = model_params["countries"][c]
-  c_open = float(daily_open_df[c].dropna().iloc[-1])
-  c_close = float(daily_close_df[c].dropna().iloc[-1])
-  c_prev = float(daily_close_df[c].dropna().iloc[-2])
-  prev_open = float(daily_open_df[c].dropna().iloc[-2])
-  c_date = daily_close_df[c].dropna().index[-1]
-  prev_date = daily_close_df[c].dropna().index[-2]
+  s_o = safe_series_tail(daily_open_df, c)
+  s_c = safe_series_tail(daily_close_df, c)
 
-  day_chg = ((c_close - c_prev) / c_prev) * 100
+  if len(s_c) == 0:
+    c_close = MARKET_CONFIG[c]["buffett_base_pt"]
+    c_open = c_close
+    c_prev = c_close
+    prev_open = c_close
+    c_date = daily_live_payload["latest_trade_date"]
+    prev_date = c_date
+  else:
+    c_close = float(s_c.iloc[-1])
+    c_open = float(s_o.iloc[-1]) if len(s_o) > 0 else c_close
+    if len(s_c) >= 2:
+      c_prev = float(s_c.iloc[-2])
+      prev_date = str(s_c.index[-2])
+    else:
+      c_prev = c_open
+      prev_date = str(s_c.index[-1])
+    prev_open = float(s_o.iloc[-2]) if len(s_o) >= 2 else c_open
+    c_date = str(s_c.index[-1])
+
+  day_chg = ((c_close - c_prev) / c_prev * 100) if c_prev else 0.0
   day_diff_pt = c_close - c_prev
   intraday_diff_pt = c_close - c_open
-  intraday_pct = ((c_close - c_open) / c_open) * 100
+  intraday_pct = ((c_close - c_open) / c_open * 100) if c_open else 0.0
 
   pred_ret = m_info["reg_intercept"] + sum(
       m_info["reg_coef"][i] * x_live_scaled[i] for i in range(4)
@@ -1078,6 +1092,17 @@ for c in countries:
   else:
     vs_prev_text = f"較前一日（{prev_date} 收盤 {c_prev:,.2f}）持平（0.00%）"
 
+  rec_o = (
+      daily_open_df[c].reindex(recent_60_dates).ffill().fillna(c_open).round(2).tolist()
+      if (not daily_open_df.empty and c in daily_open_df.columns)
+      else [round(c_open, 2)] * len(recent_60_dates)
+  )
+  rec_c = (
+      daily_close_df[c].reindex(recent_60_dates).ffill().fillna(c_close).round(2).tolist()
+      if (not daily_close_df.empty and c in daily_close_df.columns)
+      else [round(c_close, 2)] * len(recent_60_dates)
+  )
+
   daily_live_payload["markets"][c] = {
       "name": MARKET_CONFIG[c]["name"],
       "close_cst": MARKET_CONFIG[c]["close_cst"],
@@ -1107,8 +1132,8 @@ for c in countries:
       "bear_prob_pct": round(bear_prob * 100, 1),
       "signal": sig,
       "badge": badge,
-      "recent_open": daily_open_df[c].iloc[-60:].round(2).tolist(),
-      "recent_close": daily_close_df[c].iloc[-60:].round(2).tolist(),
+      "recent_open": rec_o,
+      "recent_close": rec_c,
   }
 
 history_countries = [c for c in countries if c in close_df.columns]
@@ -1203,9 +1228,7 @@ html_content = f"""<!DOCTYPE html>
     background: #f0fdfa; border: 1px solid #99f6e4; border-left: 5px solid #0f766e;
     border-radius: 8px; padding: 14px 18px; font-size: 13.5px; color: #134e4a;
   }}
-  .multi-country-checks {{
-    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;
-  }}
+  .multi-country-checks {{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }}
   .chk-pill {{
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px;
     border-radius: 999px; background: #ffffff; border: 1px solid #5eead4;
@@ -1366,7 +1389,6 @@ const DAILY = {json_daily};
 const MACRO = {json_macro};
 const COUNTRY_KEYS = Object.keys(MODELS.countries);
 
-// 台股習慣：漲紅 (#dc2626)、跌綠 (#16a34a)
 const COLOR_UP = '#dc2626';
 const COLOR_DOWN = '#16a34a';
 const COLOR_FLAT = '#1b365d';
@@ -1402,14 +1424,10 @@ function fmtSigned(val, decimals = 2, suffix = '') {{
 
 function handleCountryChange(countryKey) {{
   selectedCountryKey = countryKey || 'Taiwan_TAIEX';
-  const selC = document.getElementById('selectCountry');
-  const selDailyC = document.getElementById('dailySelectCountry');
-  const selMacroC = document.getElementById('macroSelectCountry');
-  const selSectorC = document.getElementById('sectorSelectCountry');
-  if (selC) selC.value = selectedCountryKey;
-  if (selDailyC) selDailyC.value = selectedCountryKey;
-  if (selMacroC) selMacroC.value = selectedCountryKey;
-  if (selSectorC) selSectorC.value = selectedCountryKey;
+  ['selectCountry', 'dailySelectCountry', 'macroSelectCountry', 'sectorSelectCountry'].forEach(id => {{
+    const el = document.getElementById(id);
+    if (el) el.value = selectedCountryKey;
+  }});
   refreshDashboard();
 }}
 
@@ -1438,15 +1456,15 @@ function init() {{
   document.getElementById('hdrUpdateTime').innerText = DAILY.update_timestamp;
   document.getElementById('hdrTradeDate').innerText = DAILY.latest_trade_date;
 
-  const selC = document.getElementById('selectCountry');
-  const selDailyC = document.getElementById('dailySelectCountry');
-  const selMacroC = document.getElementById('macroSelectCountry');
-  const selSectorC = document.getElementById('sectorSelectCountry');
-  COUNTRY_KEYS.forEach(k => {{
-    const opt1 = document.createElement('option'); opt1.value = k; opt1.innerText = MODELS.countries[k].name; selC.appendChild(opt1);
-    const opt2 = document.createElement('option'); opt2.value = k; opt2.innerText = MODELS.countries[k].name; selDailyC.appendChild(opt2);
-    const opt3 = document.createElement('option'); opt3.value = k; opt3.innerText = MODELS.countries[k].name; selMacroC.appendChild(opt3);
-    const opt4 = document.createElement('option'); opt4.value = k; opt4.innerText = MODELS.countries[k].name; selSectorC.appendChild(opt4);
+  ['selectCountry', 'dailySelectCountry', 'macroSelectCountry', 'sectorSelectCountry'].forEach(id => {{
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    COUNTRY_KEYS.forEach(k => {{
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.innerText = MODELS.countries[k].name;
+      sel.appendChild(opt);
+    }});
   }});
   renderCompareCheckboxes();
 
@@ -1593,11 +1611,7 @@ function renderCompareAndOutlookView() {{
       type: 'bar',
       data: {{
         labels: labels,
-        datasets: [{{
-          label: '產業佔比 (%)',
-          data: shares,
-          backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed']
-        }}]
+        datasets: [{{ label: '產業佔比 (%)', data: shares, backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed'] }}]
       }},
       options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
     }});
@@ -1606,22 +1620,13 @@ function renderCompareAndOutlookView() {{
       type: 'line',
       data: {{
         labels: DAILY.recent_dates.slice(-30),
-        datasets: [{{
-          label: '收盤指數',
-          data: cur.recent_close.slice(-30),
-          borderColor: twColor(cur.day_chg_pct),
-          backgroundColor: 'rgba(27,54,93,0.12)',
-          borderWidth: 2,
-          fill: true,
-          tension: 0.25
-        }}]
+        datasets: [{{ label: '收盤指數', data: cur.recent_close.slice(-30), borderColor: twColor(cur.day_chg_pct), backgroundColor: 'rgba(27,54,93,0.12)', borderWidth: 2, fill: true, tension: 0.25 }}]
       }},
       options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
     }});
     return;
   }}
 
-  // 兩個或以上國家進行對比
   const overlapSectors = labels.filter(lb => activeKeys.every(k => (DAILY.markets[k].core_sectors || []).includes(lb)));
   const nameListStr = activeKeys.map(k => `<b>${{DAILY.markets[k].name}}</b>`).join('、');
   const avgChg = activeKeys.reduce((s, k) => s + DAILY.markets[k].day_chg_pct, 0) / activeKeys.length;
@@ -1635,25 +1640,14 @@ function renderCompareAndOutlookView() {{
 
   document.getElementById('analysisTitle').innerText = `【模式六：跨國多選對比分析】已選 ${{activeKeys.length}} 個市場`;
 
-  let overlapHtml = '';
-  if (overlapSectors.length > 0) {{
-    const swHtml = activeKeys.map(k => {{
-      const m = DAILY.markets[k];
-      return `<li><b>${{m.name}}</b> — 優勢：${{m.strengths}} ｜ 劣勢：${{m.weaknesses}}</li>`;
-    }}).join('');
-    overlapHtml = `
-      <div style="margin-top:10px; padding:12px; background:#f0fdfa; border-radius:8px; border:1px solid #99f6e4;">
+  const overlapHtml = overlapSectors.length > 0
+    ? `<div style="margin-top:10px; padding:12px; background:#f0fdfa; border-radius:8px; border:1px solid #99f6e4;">
         <strong>主要產業趨勢重合（${{overlapSectors.join('、')}}）：</strong>
-        <ul style="margin:6px 0 0 20px;">${{swHtml}}</ul>
-      </div>
-    `;
-  }} else {{
-    overlapHtml = `
-      <div style="margin-top:10px; padding:12px; background:#fffbeb; border-radius:8px; border:1px solid #fde68a;">
+        <ul style="margin:6px 0 0 20px;">${{activeKeys.map(k => `<li><b>${{DAILY.markets[k].name}}</b> — 優勢：${{DAILY.markets[k].strengths}} ｜ 劣勢：${{DAILY.markets[k].weaknesses}}</li>`).join('')}}</ul>
+      </div>`
+    : `<div style="margin-top:10px; padding:12px; background:#fffbeb; border-radius:8px; border:1px solid #fde68a;">
         <strong>主要產業趨勢差異較大：</strong>所選 ${{nameListStr}} 在核心主導產業上無完全重合板塊，具備跨產業分散配置互補效果。
-      </div>
-    `;
-  }}
+      </div>`;
 
   const eachSummary = activeKeys.map(k => {{
     const m = DAILY.markets[k];
@@ -1661,10 +1655,8 @@ function renderCompareAndOutlookView() {{
   }}).join('');
 
   document.getElementById('analysisText').innerHTML = `
-    <strong>1. 選定市場最新表現與傾向：</strong>
-    <ul style="margin:6px 0 10px 20px;">${{eachSummary}}</ul>
-    <strong>2. 產業趨勢重合與優劣勢解析：</strong>
-    ${{overlapHtml}}
+    <strong>1. 選定市場最新表現與傾向：</strong><ul style="margin:6px 0 10px 20px;">${{eachSummary}}</ul>
+    <strong>2. 產業趨勢重合與優劣勢解析：</strong>${{overlapHtml}}
   `;
 
   document.getElementById('allCountriesTableCard').classList.remove('hidden');
@@ -1707,11 +1699,7 @@ function renderCompareAndOutlookView() {{
     type: 'bar',
     data: {{
       labels: activeKeys.map(k => DAILY.markets[k].name.split(' ')[0]),
-      datasets: [{{
-        label: '單日漲跌幅 (%)',
-        data: activeKeys.map(k => DAILY.markets[k].day_chg_pct),
-        backgroundColor: activeKeys.map(k => twColor(DAILY.markets[k].day_chg_pct))
-      }}]
+      datasets: [{{ label: '單日漲跌幅 (%)', data: activeKeys.map(k => DAILY.markets[k].day_chg_pct), backgroundColor: activeKeys.map(k => twColor(DAILY.markets[k].day_chg_pct)) }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
@@ -1780,11 +1768,7 @@ function renderSectorTrendView() {{
     type: 'bar',
     data: {{
       labels: labels,
-      datasets: [{{
-        label: '傾向配置權重 (%)',
-        data: w,
-        backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed']
-      }}]
+      datasets: [{{ label: '傾向配置權重 (%)', data: w, backgroundColor: ['#0284c7', '#1d4ed8', '#d97706', '#16a34a', '#7c3aed'] }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
@@ -1847,15 +1831,7 @@ function renderMacroView() {{
     type: 'line',
     data: {{
       labels: histYears,
-      datasets: [{{
-        label: `${{selMacroName}} 實質 GDP 年增率 (%)`,
-        data: histVals,
-        borderColor: '#6d28d9',
-        backgroundColor: 'rgba(109, 40, 217, 0.14)',
-        borderWidth: 2.5,
-        fill: true,
-        tension: 0.25
-      }}]
+      datasets: [{{ label: `${{selMacroName}} 實質 GDP 年增率 (%)`, data: histVals, borderColor: '#6d28d9', backgroundColor: 'rgba(109, 40, 217, 0.14)', borderWidth: 2.5, fill: true, tension: 0.25 }}]
     }},
     options: {{ responsive: true }}
   }});
@@ -1888,11 +1864,7 @@ function renderMacroView() {{
     type: 'bar',
     data: {{
       labels: COUNTRY_KEYS.map(k => MODELS.countries[k].name.split(' ')[0]),
-      datasets: [{{
-        label: '相對於美元之匯率高估(+) / 低估(-) 百分比 (%)',
-        data: COUNTRY_KEYS.map(k => MACRO.big_mac[k].usd_raw),
-        backgroundColor: COUNTRY_KEYS.map(k => twColor(MACRO.big_mac[k].usd_raw))
-      }}]
+      datasets: [{{ label: '相對於美元之匯率高估(+) / 低估(-) 百分比 (%)', data: COUNTRY_KEYS.map(k => MACRO.big_mac[k].usd_raw), backgroundColor: COUNTRY_KEYS.map(k => twColor(MACRO.big_mac[k].usd_raw)) }}]
     }},
     options: {{ responsive: true }}
   }});
@@ -1955,11 +1927,7 @@ function renderDailyLiveView() {{
     type: 'bar',
     data: {{
       labels: COUNTRY_KEYS.map(k => DAILY.markets[k].name.split(' ')[0]),
-      datasets: [{{
-        label: '熊市預警機率 (%)',
-        data: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct),
-        backgroundColor: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct >= 50 ? COLOR_UP : '#0ea5e9')
-      }}]
+      datasets: [{{ label: '熊市預警機率 (%)', data: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct), backgroundColor: COUNTRY_KEYS.map(k => DAILY.markets[k].bear_prob_pct >= 50 ? COLOR_UP : '#0ea5e9') }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
@@ -2104,15 +2072,7 @@ function renderSimpleCharts(labels, data1, data2, title1, title2, type) {{
     type: type,
     data: {{
       labels: labels,
-      datasets: [{{
-        label: title1,
-        data: data1,
-        backgroundColor: type === 'bar' ? data1.map(v => twColor(v)) : 'rgba(27,54,93,0.12)',
-        borderColor: '#1b365d',
-        borderWidth: 2,
-        fill: type === 'line',
-        tension: 0.25
-      }}]
+      datasets: [{{ label: title1, data: data1, backgroundColor: type === 'bar' ? data1.map(v => twColor(v)) : 'rgba(27,54,93,0.12)', borderColor: '#1b365d', borderWidth: 2, fill: type === 'line', tension: 0.25 }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
@@ -2120,15 +2080,7 @@ function renderSimpleCharts(labels, data1, data2, title1, title2, type) {{
     type: type,
     data: {{
       labels: labels,
-      datasets: [{{
-        label: title2,
-        data: data2,
-        backgroundColor: type === 'bar' ? data2.map(v => twColor(v)) : 'rgba(14,165,233,0.15)',
-        borderColor: '#0ea5e9',
-        borderWidth: 2,
-        fill: type === 'line',
-        tension: 0.25
-      }}]
+      datasets: [{{ label: title2, data: data2, backgroundColor: type === 'bar' ? data2.map(v => twColor(v)) : 'rgba(14,165,233,0.15)', borderColor: '#0ea5e9', borderWidth: 2, fill: type === 'line', tension: 0.25 }}]
     }},
     options: {{ responsive: true, plugins: {{ legend: {{ display: false }} }} }}
   }});
