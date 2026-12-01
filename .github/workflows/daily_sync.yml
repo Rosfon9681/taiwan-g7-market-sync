@@ -1,96 +1,71 @@
 name: 台股與 G7 分時段盤後自動更新排程
 
 on:
-  # 1. 分時段自動排程 (GitHub 使用 UTC 時間，已為你換算為台灣時間 CST 週一至週五盤後)
   schedule:
-    # 台灣時間 13:45 (UTC 05:45) -> 抓取台灣加權指數 (TW)
+    # 台灣時間 13:45 (UTC 05:45) - 台股收盤後
     - cron: '45 5 * * 1-5'
-    # 台灣時間 14:45 (UTC 06:45) -> 抓取日本日經225指數 (JP)
+    # 台灣時間 14:45 (UTC 06:45) - 日股收盤後
     - cron: '45 6 * * 1-5'
-    # 台灣時間 01:15 (UTC 17:15，對應歐股週一至週五收盤) -> 抓取英、德、法、義四國 (EU)
-    - cron: '15 17 * * 1-5'
-    # 台灣時間 05:20 (UTC 21:20，對應美股週一至週五收盤) -> 抓取美股、加股與 WTI/OVX (US)
-    - cron: '20 21 * * 1-5'
+    # 台灣時間 15:15 (UTC 07:15) - 陸股收盤後
+    - cron: '15 7 * * 1-5'
+    # 台灣時間 16:15 (UTC 08:15) - 港股收盤後
+    - cron: '15 8 * * 1-5'
+    # 台灣時間 01:15 (UTC 17:15) - 歐股收盤後
+    - cron: '15 17 * * 2-6'
+    # 台灣時間 05:20 (UTC 21:20) - 美加與原油收盤後
+    - cron: '20 21 * * 2-6'
 
-  # 2. 允許你在 GitHub 網頁版手動點擊「Run workflow」隨時測試
   workflow_dispatch:
     inputs:
       target_group:
-        description: '選擇手動更新區域 (ALL / TW / JP / EU / US)'
-        required: true
+        description: '抓取市場區域 (ALL / TW / JP / CN / HK / EU / US)'
+        required: false
         default: 'ALL'
         type: choice
         options:
           - ALL
           - TW
           - JP
+          - CN
+          - HK
           - EU
           - US
+      push_mode:
+        description: '公開頁推送模式 (auto=自動判斷/無改動免等, immediate=立即推送, cancel=取消推送)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - immediate
+          - cancel
 
-# 賦予工作流程寫入權限，讓更新後的 Excel 與加密網頁能自動推回儲存庫
 permissions:
   contents: write
 
 jobs:
   sync-market-data:
+    name: 1. 抓取最新行情並更新加密頁與 Excel
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    outputs:
+      code_changed: ${{ steps.check_changes.outputs.code_changed }}
     steps:
       - name: 1. 檢出儲存庫最新檔案
         uses: actions/checkout@v4
-
-      - name: 2. 設定 Python 3.11 執行環境
-        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          fetch-depth: 2
 
-      - name: 3. 安裝量化分析、Excel 與 AES-256 加密套件
+      - name: 2. 檢查本次是否為版面或程式更新
+        id: check_changes
         run: |
-          python -m pip install --upgrade pip
-          pip install pandas numpy yfinance openpyxl scikit-learn cryptography
-
-      - name: 4. 判斷本次排程對應的時區群組並執行更新
-        run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            GROUP="${{ github.event.inputs.target_group }}"
-          elif [ "${{ github.event.schedule }}" == "45 5 * * 1-5" ]; then
-            GROUP="TW"
-          elif [ "${{ github.event.schedule }}" == "45 6 * * 1-5" ]; then
-            GROUP="JP"
-          elif [ "${{ github.event.schedule }}" == "15 17 * * 1-5" ]; then
-            GROUP="EU"
-          elif [ "${{ github.event.schedule }}" == "20 21 * * 1-5" ]; then
-            GROUP="US"
+          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
+          echo "最近一次提交變更檔案: $CHANGED_FILES"
+          if echo "$CHANGED_FILES" | grep -qE '^(daily_auto_update\.py|encrypt_page\.py)$'; then
+            echo "code_changed=true" >> "$GITHUB_OUTPUT"
           else
-            GROUP="ALL"
+            echo "code_changed=false" >> "$GITHUB_OUTPUT"
           fi
-          echo "執行區域群組: $GROUP"
-          TZ='Asia/Taipei' python daily_auto_update.py $GROUP
-
-      - name: 5. 讀取雲端 Secret 執行 AES-256 網頁加密打包
-        env:
-          DECRYPT_PWD: ${{ secrets.DECRYPT_PWD }}
-        run: |
-          python encrypt_page.py
-
-      - name: 6. 自動將更新後的 Excel、加密網頁與時間紀錄推送回 GitHub
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "GitHub Actions AutoSync"
-          rm -f "台股與G7量化預測與歷史回測互動網頁.html"
-          git add "台股與G7每日開盤收盤資料庫.xlsx" "index.html" "market_sync_timestamps.json"
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update encrypted market data ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M CST'))" && git push)
-
-  publish-public-view:
-    needs: sync-market-data
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: 1. 等待加密頁更新完成後延遲 10 分鐘
-        run: sleep 600
-
-      - name: 2. 檢出儲存庫最新檔案
-        uses: actions/checkout@v4
 
       - name: 3. 設定 Python 3.11 執行環境
         uses: actions/setup-python@v5
@@ -99,40 +74,154 @@ jobs:
 
       - name: 4. 安裝量化分析與 Excel 套件
         run: |
-          python -m pip install --upgrade pip
-          pip install pandas numpy yfinance openpyxl scikit-learn
+          pip install --quiet yfinance pandas numpy openpyxl scikit-learn
 
-      - name: 5. 產生最新公開版網頁 public-view.html
+      - name: 5. 判斷本次排程對應的時區群組並執行更新
         run: |
-          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             GROUP="${{ github.event.inputs.target_group }}"
-          elif [ "${{ github.event.schedule }}" == "45 5 * * 1-5" ]; then
-            GROUP="TW"
-          elif [ "${{ github.event.schedule }}" == "45 6 * * 1-5" ]; then
-            GROUP="JP"
-          elif [ "${{ github.event.schedule }}" == "15 17 * * 1-5" ]; then
-            GROUP="EU"
-          elif [ "${{ github.event.schedule }}" == "20 21 * * 1-5" ]; then
-            GROUP="US"
           else
-            GROUP="ALL"
+            UTC_HOUR=$(date -u +%H)
+            case "$UTC_HOUR" in
+              05) GROUP="TW" ;;
+              06) GROUP="JP" ;;
+              07) GROUP="CN" ;;
+              08) GROUP="HK" ;;
+              17) GROUP="EU" ;;
+              21) GROUP="US" ;;
+              *)  GROUP="ALL" ;;
+            esac
           fi
-          TZ='Asia/Taipei' python daily_auto_update.py $GROUP
-          cp "台股與G7量化預測與歷史回測互動網頁.html" "public-view.html"
-          rm -f "台股與G7量化預測與歷史回測互動網頁.html"
+          echo "執行目標區域群組: $GROUP"
+          python daily_auto_update.py "$GROUP"
 
-      - name: 6. 自動將更新後的公開版網頁推送回 GitHub
+      - name: 6. 讀取雲端 Secret 執行 AES-256 網頁加密打包
+        env:
+          DECRYPT_PWD: ${{ secrets.DECRYPT_PWD }}
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "GitHub Actions AutoSync"
-          git checkout -- "market_sync_timestamps.json" "台股與G7每日開盤收盤資料庫.xlsx" || true
-          git add "public-view.html"
-          if ! git diff --quiet || ! git diff --staged --quiet; then
-            git commit -m "Auto-update public-view.html 10m after encrypted sync ($(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M CST'))"
+          if [ -f "encrypt_page.py" ]; then
+            python encrypt_page.py
           fi
-          if ! git pull --no-rebase --no-edit origin main; then
-            git checkout --ours -- "public-view.html"
-            git add "public-view.html"
-            git commit --no-edit || true
+
+      - name: 7. 自動將更新後的 Excel、加密網頁與時間戳記推送回 GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto sync market data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main || true
+            git push origin main
+          else
+            echo "無資料檔案變動需要提交"
           fi
-          git push
+
+  publish-public-view:
+    name: 2. 同步公開版網頁 (public-view.html)
+    needs: sync-market-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 1. 檢出儲存庫最新檔案
+        uses: actions/checkout@v4
+
+      - name: 2. 判斷公開頁推送策略（無更新免等／立即推送／10分鐘逾時／取消推送）
+        id: release_gate
+        run: |
+          EVENT_NAME="${{ github.event_name }}"
+          PUSH_MODE="${{ github.event.inputs.push_mode }}"
+          CODE_CHANGED="${{ needs.sync-market-data.outputs.code_changed }}"
+
+          if [ -z "$PUSH_MODE" ]; then
+            PUSH_MODE="auto"
+          fi
+
+          # 1. 手動指定取消推送
+          if [ "$PUSH_MODE" = "cancel" ]; then
+            echo "使用者選擇取消推送至公開頁"
+            echo "should_push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 2. 手動指定立即推送（免等 10 分鐘）
+          if [ "$PUSH_MODE" = "immediate" ]; then
+            echo "使用者選擇立即推送至公開頁，跳過等待"
+            echo "should_push=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 3. 手動觸發排程且無程式/版面更新 -> 無需確認，立即推送公開頁
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$CODE_CHANGED" = "false" ]; then
+            echo "手動純排程且無版面/程式更新，免確認立即推送至公開頁"
+            echo "should_push=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 4. 檢查 layout_release_state.json 狀態
+          DECISION=$(python -c "import json, os; d=json.load(open('layout_release_state.json', encoding='utf-8')) if os.path.exists('layout_release_state.json') else {}; print(d.get('user_decision', 'none'))")
+          if [ "$DECISION" = "cancelled" ]; then
+            echo "狀態為已取消推送，略過公開頁更新"
+            echo "should_push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$DECISION" = "confirmed" ] || [ "$CODE_CHANGED" = "false" ]; then
+            echo "已確認或無新改動，立即推送至公開頁"
+            echo "should_push=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 5. 有版面/程式更新且尚未確認：最多等待 10 分鐘 (600 秒)，每 15 秒檢查一次是否已確認或取消
+          echo "偵測到新改動且尚未確認，進入最多 10 分鐘自動倒數（期間確認即提前推送，逾時自動推送）..."
+          WAITED=0
+          MAX_WAIT=600
+          INTERVAL=15
+          while [ $WAITED -lt $MAX_WAIT ]; do
+            sleep $INTERVAL
+            WAITED=$((WAITED + INTERVAL))
+            git fetch origin main --quiet || true
+            git checkout origin/main -- layout_release_state.json 2>/dev/null || true
+            CUR_DECISION=$(python -c "import json, os; d=json.load(open('layout_release_state.json', encoding='utf-8')) if os.path.exists('layout_release_state.json') else {}; print(d.get('user_decision', 'pending'))")
+            if [ "$CUR_DECISION" = "confirmed" ]; then
+              echo "偵測到已確認，提前結束等待並立即推送！"
+              echo "should_push=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$CUR_DECISION" = "cancelled" ]; then
+              echo "偵測到取消推送，停止公開頁更新。"
+              echo "should_push=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
+          echo "已超過 10 分鐘未確認且未取消，自動放行推送至公開頁"
+          echo "should_push=true" >> "$GITHUB_OUTPUT"
+
+      - name: 3. 產生最新公開版網頁 public-view.html
+        if: steps.release_gate.outputs.should_push == 'true'
+        run: |
+          if [ -f "台股與G7量化預測與歷史回測互動網頁.html" ]; then
+            python -c "
+          with open('台股與G7量化預測與歷史回測互動網頁.html', 'r', encoding='utf-8') as f:
+              html = f.read()
+          # 公開頁移除加密頁專屬的懸浮確認按鈕與確認彈窗
+          import re
+          html = re.sub(r'<!-- 右上方固定.*?</body>', '</body>', html, flags=re.S)
+          with open('public-view.html', 'w', encoding='utf-8') as f:
+              f.write(html)
+          print('已成功產出最新 public-view.html')
+          "
+          fi
+
+      - name: 4. 自動將更新後的公開版網頁推送回 GitHub
+        if: steps.release_gate.outputs.should_push == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public-view.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish public-view.html ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main || true
+            git push origin main
+          else
+            echo "public-view.html 無變動需要推送"
+          fi
