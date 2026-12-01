@@ -15,7 +15,7 @@ with open(SOURCE_HTML, "rb") as f:
   plaintext = f.read()
 
 layout_meta = {
-    "tracked_version": "2026.12.01-v11-synced-release",
+    "tracked_version": "2026.12.01-v12-public-script-fixed",
     "user_decision": "pending",
     "push_public_layout": False,
     "layout_status_label": "待確認中",
