@@ -4,9 +4,9 @@
   "pending_since_str": "2026-12-01 15:51:59",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 16:00:29",
-  "push_public_layout": false,
-  "layout_status_label": "待確認中（剩餘約 1 分 29 秒未確認將自動推送）",
+  "last_data_sync_at": "2026-12-01 16:28:53",
+  "push_public_layout": true,
+  "layout_status_label": "逾 10 分鐘未確認，已自動推送公開版",
   "changelog": [
     "修正執行時間戳記為台灣時間（UTC+8），解決雲端 UTC 時差導致時間顯示偏早的問題",
     "修復公開版網頁 public-view.html 產出時保留完整 <script> 資料與圖表，避免空白畫面",
