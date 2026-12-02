@@ -35,7 +35,7 @@ on:
           - EU
           - US
       push_mode:
-        description: '公開頁推送模式 (immediate=立即推送, auto=自動判斷/無改動免等, cancel=取消推送)'
+        description: '公開頁推送模式 (immediate=立即推送, auto=自動判斷, cancel=取消推送)'
         required: false
         default: 'immediate'
         type: choice
@@ -53,7 +53,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     outputs:
-      code_changed: ${{ steps.check_changes.outputs.code_changed }}
       run_cst_time: ${{ steps.init_time.outputs.run_cst_time }}
     steps:
       - name: 0. 鎖定本次排程台灣時間 (UTC+8)
@@ -66,29 +65,18 @@ jobs:
       - name: 1. 檢出儲存庫最新檔案
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 1
 
-      - name: 2. 檢查本次是否為版面或程式更新
-        id: check_changes
-        run: |
-          CHANGED_FILES=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
-          echo "最近一次提交變更檔案: $CHANGED_FILES"
-          if echo "$CHANGED_FILES" | grep -qE '^(daily_auto_update\.py|encrypt_page\.py)$'; then
-            echo "code_changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code_changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: 3. 設定 Python 3.11 執行環境
+      - name: 2. 設定 Python 3.11 執行環境
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: 4. 安裝量化分析、Excel 與加密套件
+      - name: 3. 安裝量化分析、Excel 與加密套件
         run: |
           pip install --quiet yfinance pandas numpy openpyxl scikit-learn cryptography
 
-      - name: 5. 判斷本次排程對應的時區群組並執行更新
+      - name: 4. 判斷本次排程對應的時區群組並執行更新
         env:
           RUN_CST_TIME: ${{ steps.init_time.outputs.run_cst_time }}
         run: |
@@ -109,7 +97,7 @@ jobs:
           echo "執行目標區域群組: $GROUP | 排程時間: $RUN_CST_TIME"
           python daily_auto_update.py "$GROUP"
 
-      - name: 6. 讀取雲端 Secret 執行 AES-256 網頁加密打包
+      - name: 5. 讀取雲端 Secret 執行 AES-256 網頁加密打包
         env:
           DECRYPT_PWD: ${{ secrets.DECRYPT_PWD }}
           RUN_CST_TIME: ${{ steps.init_time.outputs.run_cst_time }}
@@ -118,16 +106,16 @@ jobs:
             python encrypt_page.py
           fi
 
-      - name: 7. 自動將更新後的 Excel、加密網頁與時間戳記推送回 GitHub
+      - name: 6. 自動將更新後的 Excel、加密網頁與時間戳記推送回 GitHub
         env:
           RUN_CST_TIME: ${{ steps.init_time.outputs.run_cst_time }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
           git add .
           if ! git diff --cached --quiet; then
             git commit -m "Sync data & index ($RUN_CST_TIME CST)"
-            git pull --rebase origin main || true
             git push origin main
           else
             echo "無資料檔案變動需要提交"
@@ -137,18 +125,15 @@ jobs:
     name: 2. 同步公開版網頁 (public-view.html)
     needs: sync-market-data
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - name: 1. 檢出儲存庫最新檔案
         uses: actions/checkout@v4
 
-      - name: 2. 判斷公開頁推送策略（手動立即推送／無更新免等／10分鐘逾時／取消推送）
+      - name: 2. 判斷公開頁推送策略
         id: release_gate
         run: |
-          EVENT_NAME="${{ github.event_name }}"
           PUSH_MODE="${{ github.event.inputs.push_mode }}"
-          CODE_CHANGED="${{ needs.sync-market-data.outputs.code_changed }}"
-
           if [ -z "$PUSH_MODE" ]; then
             PUSH_MODE="immediate"
           fi
@@ -159,61 +144,37 @@ jobs:
             exit 0
           fi
 
-          if [ "$PUSH_MODE" = "immediate" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "手動排程或立即推送模式，跳過等待直接推送公開頁"
-            echo "should_push=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
           DECISION=$(python -c "import json, os; d=json.load(open('layout_release_state.json', encoding='utf-8')) if os.path.exists('layout_release_state.json') else {}; print(d.get('user_decision', 'none'))")
-          if [ "$DECISION" = "cancelled" ]; then
+          if [ "$PUSH_MODE" = "auto" ] && [ "$DECISION" = "cancelled" ]; then
             echo "狀態為已取消推送，略過公開頁更新"
             echo "should_push=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$DECISION" = "confirmed" ] || [ "$CODE_CHANGED" = "false" ]; then
-            echo "已確認或無新改動，立即推送至公開頁"
-            echo "should_push=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
 
-          echo "偵測到新改動且尚未確認，進入最多 10 分鐘自動倒數（期間確認即提前推送，逾時自動推送）..."
-          WAITED=0
-          MAX_WAIT=600
-          INTERVAL=15
-          while [ $WAITED -lt $MAX_WAIT ]; do
-            sleep $INTERVAL
-            WAITED=$((WAITED + INTERVAL))
-            git fetch origin main --quiet || true
-            git checkout origin/main -- layout_release_state.json 2>/dev/null || true
-            CUR_DECISION=$(python -c "import json, os; d=json.load(open('layout_release_state.json', encoding='utf-8')) if os.path.exists('layout_release_state.json') else {}; print(d.get('user_decision', 'pending'))")
-            if [ "$CUR_DECISION" = "confirmed" ]; then
-              echo "偵測到已確認，提前結束等待並立即推送！"
-              echo "should_push=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            if [ "$CUR_DECISION" = "cancelled" ]; then
-              echo "偵測到取消推送，停止公開頁更新。"
-              echo "should_push=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-
-          echo "已超過 10 分鐘未確認且未取消，自動放行推送至公開頁"
+          echo "放行推送公開頁（模式: $PUSH_MODE）"
           echo "should_push=true" >> "$GITHUB_OUTPUT"
 
-      - name: 3. 產生最新公開版網頁 public-view.html（僅移除確認元件，完整保留 <script>）
+      - name: 3. 產生最新公開版網頁 public-view.html（僅移除確認元件，完整保留 <script> 與最新時間）
         if: steps.release_gate.outputs.should_push == 'true'
+        env:
+          RUN_CST_TIME: ${{ needs.sync-market-data.outputs.run_cst_time }}
         run: |
           if [ -f "台股與G7量化預測與歷史回測互動網頁.html" ]; then
             python -c '
-          import re
+          import os, re
+          run_cst = os.environ.get("RUN_CST_TIME", "").strip()
+          if not run_cst:
+              from datetime import datetime
+              from zoneinfo import ZoneInfo
+              run_cst = datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M:%S")
           with open("台股與G7量化預測與歷史回測互動網頁.html", "r", encoding="utf-8") as f:
               html = f.read()
           html = re.sub(r"<!-- RELEASE_CONTROLS_START -->.*?<!-- RELEASE_CONTROLS_END -->", "", html, flags=re.S)
+          html = re.sub(r"\"update_timestamp\":\s*\"[^\"]*\"", f"\"update_timestamp\": \"{run_cst} (自動同步)\"", html, count=1)
+          html = re.sub(r"\"last_data_sync_at\":\s*\"[^\"]*\"", f"\"last_data_sync_at\": \"{run_cst}\"", html, count=1)
           with open("public-view.html", "w", encoding="utf-8") as f:
               f.write(html)
-          print("已成功產出完整資料的 public-view.html")
+          print("已成功產出公開版 public-view.html，最新時間:", run_cst)
           '
           fi
 
@@ -224,10 +185,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
           git add public-view.html
           if ! git diff --cached --quiet; then
             git commit -m "Publish public-view ($RUN_CST_TIME CST)"
-            git pull --rebase origin main || true
             git push origin main
           else
             echo "public-view.html 無變動需要推送"
