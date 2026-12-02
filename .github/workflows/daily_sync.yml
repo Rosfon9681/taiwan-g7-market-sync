@@ -112,11 +112,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add .
           if ! git diff --cached --quiet; then
             git commit -m "Sync data & index ($RUN_CST_TIME CST)"
-            git push origin main
+            git pull --rebase origin main
+            git push origin main || (git pull --rebase origin main && git push origin main)
           else
             echo "無資料檔案變動需要提交"
           fi
@@ -185,11 +185,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
           git add public-view.html
           if ! git diff --cached --quiet; then
             git commit -m "Publish public-view ($RUN_CST_TIME CST)"
-            git push origin main
+            git pull --rebase origin main
+            git push origin main || (git pull --rebase origin main && git push origin main)
           else
             echo "public-view.html 無變動需要推送"
           fi
