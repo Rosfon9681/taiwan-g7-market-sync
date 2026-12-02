@@ -4,9 +4,9 @@
   "pending_since_str": "2026-12-01 23:20:25",
   "user_decision": "pending",
   "confirmed_at": null,
-  "last_data_sync_at": "2026-12-01 23:20:25",
-  "push_public_layout": false,
-  "layout_status_label": "待確認中（剩餘約 10 分 0 秒未確認將自動推送）",
+  "last_data_sync_at": "2026-12-02 08:22:59",
+  "push_public_layout": true,
+  "layout_status_label": "逾 10 分鐘未確認，已自動推送公開版",
   "changelog": [
     "恢復原有儀表板樣式與版面配置，移除右側固定個股查詢抽屜",
     "鎖定排程啟動的台灣時間（Asia/Taipei / UTC+8）寫入時間戳記，並保留 build_token 版本同步",
